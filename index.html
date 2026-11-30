@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haorannote – Flashcards</title>
+<!-- Site icon (browser tab, bookmarks/favourites, phone home screen). Built in so this single file works anywhere. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231d4ed8%22/%3E%3Cg%20transform%3D%22translate%288.8%208.8%29%20scale%281.95%29%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22%231d4ed8%22/%3E%3Cpath%20d%3D%22M7%203h12a2%202%200%200%201%202%202v12%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC2UlEQVR4AexWTUhUURT+7jUrBX+ZJIcZo01jZAtpY0g/UChpYxYYmWBRtMqVuaqwjFoEbYwWBUIEtUgEFaPQRT/0Q7QI+1UjMh2zlCwznDBzbvec54g0c50XOdPGxzvn3XvmnO/73rnvDldi1pVa2pvq8nbVub1d7a6S7iF3SbeaD2MswtTYxDGLEjMCXN6ebUmBiVdCiFoIUSCAjNmJ/zJmLMLU2MRBXEE8FuAu7ioUQt3UQae2aN9O4gqKkFnFfWmIw+Vos/6Jr0U0uAp96XJK/tgHiEzE/nKqxeOVUq9BXuy5LUbilgrKloBdm5Nx/bQbjWeybFt9dSZKNiRZbGE8cUv91a8I81tIqDg/CevXJiIvJ8G27dyUjAs1TlQWpYbgUYC4dRdoGNmqzg2i7Gg/dh/z2bZr7aMMTEJ4EMbNKSAvJxFnDy/n1l+pdePI3mWoLncYjd50pTMeT1778filHw2tX5nS6YjnZzhnFJC7aqleazfKC1Jst367XiYSXFPhYC7FHqAvfXoY8jAKKNuSwsn3no5jz3F7bT/fOMI1pRutWp5EcEYBGemLuLTpzhgevbBaSm2dyy41f+GaTIdVy5MIzihACqtSqWAjrflcPjCdGmdEDa3+i9TQ4vmILAhY6MBCB6LagQ/Dk/Bpu9/pN+5Yo4CRb1NclOtJ0GdUHkZ067ITOCdYOzGpkH/oHarrP3I8nDMKaL47hkAAOOhNQ1+LB/2tke3qSRdzPHg2zk87ziiA/v8rTvjwxvfTDg7n0Js33R5DXcMwz+04CaWGTIkPn/uxtaoXWTt6bFlu5Vtu9+fp5TPhzsQ1t1RCdM4EYjwgbt0B/DcBUOiUv+LURQDW4Q0xvUaJW35qWf1eBcSBmFITmcJ+4uZdMHDD06yUKNLxQW3RvgeJy9eW3UpELIAGA22eW9/lkjX6BHRK74wOfbixv5cIwGAUZiylOgibOIiL4mS/AQAA//8mSt8WAAAABklEQVQDAFGsd175HDRvAAAAAElFTkSuQmCC">
+<link rel="icon" type="image/png" sizes="512x512" href="data:image/png;base64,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IIBA1AVof18CJAB96fAaAggggAACIRUgAQhpx9IsBBBAIOoCtL9vARKAvn14FQEEEEAAgVAKkACEsltpFAIIIBB1AdrfnwAJQH9CvI4AAggggEAIBUgAQtipNAkBBBCIugDt71+ABKB/I5ZAAAEEEEAgdAIkAKHrUhqEAAIIRF2A9qcjQAKQjhLLIIAAAgggEDIBEoCQdSjNQQABBKIuQPvTEyABSM+JpRBAAAEEEAiVAAlAqLqTxiCAAAJRF6D96QqQAKQrxXIIIIAAAgiESIAEIESdSVMQQACBqAvQ/vQFSADSt2JJBBBAAAEEQiNAAhCarqQhCCCAQNQFaH8mAiQAmWixLAIIIIAAAiERIAEISUfSDAQQQCDqArQ/MwESgMy8WBoBBBBAAIFQCJAAhKIbaQQCCCAQdQHan6kACUCmYiyPAAIIIIBACARIAELQiTQBAQQQiLoA7c9cgAQgczPWQAABBBBAIPACJACB70IagAACCERdgPZnI0ACkI0a6yCAAAIIIBBwARKAgHcg4SOAAAJRF6D92QmQAGTnxloIIIAAAggEWoAEINDdR/AIIIBA1AVof7YCJADZyrEeAggggAACARYgAQhw5xE6AgggEHUB2p+9AAlA9nasiQACCCCAQGAFSAAC23UEjgACCERdgPbnIkACkIse6yKAAAIIIBBQARKAgHYcYSOAAAJRF6D9uQmQAOTmx9oIIIAAAggEUoAEIJDdRtAIIIBA1AVof64CJAC5CrI+AggggAACARQgAQhgpxEyAgggEHUB2p+7AAlA7oaUgAACCCCAQOAESAAC12UEjAACCERdgPbnQ4AEIB+KlIEAAggggEDABEgAAtZhhIsAAghEXYD250eABCA/jpSCAAIIIIBAoARIAALVXQSLAAIIRF2A9udLgAQgX5KUgwACCCCAQIAESAAC1FmEigACCERdgPbnT4AEIH+WlIQAAggggEBgBEgAAtNVBIoAAghEXYD251OABCCfmpSFAAIIIIBAQARIAALSUYSJAAII5EMgkdD5KCanMto7soshp0pZuYcACUAPEmYggAAC4RX4YFWH7437YLX/MfiO4EAAJAAOdAIhIIAAAoUSWLayvVBVpaxn6YpsYkhZHC9kKUACkCUcqyGAAAJBFFi60v9P30uWkwC48N4hAXChF4gBAQQQKJDAog/aZcUa/5KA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">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="apple-mobile-web-app-title" content="Haorannote">
+<meta name="application-name" content="Haorannote">
+<meta name="theme-color" content="#1d4ed8">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,7 +79,16 @@
   @keyframes starPop { 0% { transform: scale(.6) rotate(-30deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
   @keyframes starRing { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.7); } }
 
+  /* Match game: a wrong pair shakes, a matched pair fades away (keeping its slot),
+     and the time penalty floats up from the timer */
+  @keyframes mshake { 0%,100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+  .mtile.shake { animation: mshake .38s ease; }
+  .mtile.gone { opacity: 0; transform: scale(.88); pointer-events: none; transition: opacity .3s ease, transform .3s ease; }
+  @keyframes mpen { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -18px); } }
+  .mpen { animation: mpen .9s ease-out forwards; }
+
   @media (prefers-reduced-motion: reduce) {
+    .mtile.shake, .mpen { animation: none; }
     .card { transition: none; } .lift.lifting, .slide-next, .slide-prev, .star-btn.pop svg { animation: none; }
     .star-btn.pop::after { display: none; }
   }
@@ -132,7 +149,7 @@ function saveDecks() {
   try {
     localStorage.setItem(KEY, JSON.stringify(decks)); // array -> string
   } catch (e) {
-    alert('Could not save: browser storage is full or disabled.');
+    notify('Could not save: browser storage is full or disabled.');
   }
 }
 
@@ -150,7 +167,7 @@ function loadFolders() {
 function saveFolders() {
   scheduleSync();
   try { localStorage.setItem(FKEY, JSON.stringify(folders)); }
-  catch (e) { alert('Could not save: browser storage is full or disabled.'); }
+  catch (e) { notify('Could not save: browser storage is full or disabled.'); }
 }
 let folders = loadFolders(); // each folder: {id, name, created}
 let currentFolder = null;    // folder id being viewed (null = top level)
@@ -165,10 +182,121 @@ const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+/* ---------- Card images ----------
+   A card may carry ONE picture: card.image holds an image id, and the picture
+   itself lives in IndexedDB (database 'haorannote', store 'images'), NOT in
+   localStorage, because localStorage only holds about 5 MB. Uploaded images are
+   shrunk to at most 1200 px on the long side and saved as JPEG (usually
+   50-200 KB each). All images are loaded into the `images` map at start-up so
+   the rest of the app can read them instantly. */
+const images = new Map();                       // image id -> data URL
+const isImgId = s => typeof s === 'string' && /^[a-z0-9]{1,40}$/i.test(s);
+const isImgData = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
+const imgSrc = id => (id && images.get(id)) || '';
+const IDB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('haorannote', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction('images', mode), out = fn(t.objectStore('images'));
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error);
+  }));
+  return {
+    put: (k, v) => tx('readwrite', s => { s.put(v, k); }),
+    del: k => tx('readwrite', s => { s.delete(k); }),
+    all: () => tx('readonly', s => { const out = []; const c = s.openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; return out; })
+  };
+})();
+let idbWarned = false;
+const idbFail = () => { if (!idbWarned) { idbWarned = true; notify("This browser can't store images permanently (private browsing?). They will disappear when you close the page unless you Sync or Back up."); } };
+function saveImage(id, data) { images.set(id, data); IDB.put(id, data).catch(idbFail); }
+function usedImageIds() { const s = new Set(); decks.forEach(d => d.cards.forEach(c => { if (c.image) s.add(c.image); })); return s; }
+// Delete stored images no card uses any more (never while the editor is open,
+// since its unsaved rows may hold freshly uploaded images)
+function gcImages() {
+  if (view === 'editor') return;
+  const used = usedImageIds();
+  [...images.keys()].forEach(id => { if (!used.has(id)) { images.delete(id); IDB.del(id).catch(() => {}); } });
+}
+// Decode an image file: createImageBitmap first (fast, no temporary URL needed),
+// then a FileReader data URL as a fallback for older browsers
+async function decodeImage(file) {
+  if (window.createImageBitmap) { try { return await createImageBitmap(file); } catch (e) {} }
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = url; });
+}
+// Shrink a picked/pasted/dropped image file and return it as a JPEG data URL
+async function compressImage(file) {
+  let src;
+  try { src = await decodeImage(file); }
+  catch (e) { throw new Error(/heic|heif/i.test(file.type + file.name) ? 'This browser can’t open HEIC photos. Use a JPG or PNG (on iPhone, take a screenshot of it or export it as JPG).' : 'That image couldn’t be opened. Try a JPG or PNG.'); }
+  const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height;
+  if (!W || !H) throw new Error('That image couldn’t be opened. Try a JPG or PNG.');
+  const s = Math.min(1, 1200 / Math.max(W, H));
+  const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(src, 0, 0, w, h);
+  if (src.close) src.close();
+  const out = c.toDataURL('image/jpeg', 0.82);
+  if (!isImgData(out)) throw new Error('That image couldn’t be converted. Try a different file.');
+  return out;
+}
+// Rebuild a card from known fields only (keeps a valid image id)
+const cleanCard = c => ({ term: c.term, definition: c.definition, ...(isImgId(c.image) ? { image: c.image } : {}) });
+
 /* Reusable styles */
 const btnPrimary = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brand text-white font-medium hover:bg-blue-800 active:scale-[.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light';
 const btnGhost = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-black/15 dark:border-white/15 font-medium hover:bg-black/5 dark:hover:bg-white/10 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light';
 const input = 'w-full px-3 py-2.5 rounded-lg bg-white dark:bg-[#161d2b] border border-black/15 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-brand/60 placeholder:text-black/35 dark:placeholder:text-white/30';
+/* ---------- In-page dialogs ----------
+   The browser's own prompt() / confirm() / alert() boxes are silently blocked
+   in some places (for example when the page is shown inside a preview frame),
+   which made buttons like "New folder" do nothing. These draw the same dialogs
+   inside the page instead, so they work everywhere. */
+function dialog({ title, message = '', value = null, ok = 'OK', cancel = 'Cancel', danger = false }) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.className = 'fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center sm:p-4';
+    wrap.innerHTML = `
+      <form role="dialog" aria-modal="true" aria-label="${esc(title)}" class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-[#f2f5fa] dark:bg-[#0d121b] border border-black/10 dark:border-white/10 p-5 shadow-2xl">
+        <h2 class="text-xl font-bold">${esc(title)}</h2>
+        ${message ? `<p class="mt-2 opacity-80 break-words">${esc(message)}</p>` : ''}
+        ${value !== null ? `<input id="dlg-in" autocomplete="off" class="${input} mt-4" value="${esc(value)}">` : ''}
+        <div class="flex justify-end gap-3 mt-5">
+          <button type="button" id="dlg-no" class="${btnGhost}">${esc(cancel)}</button>
+          <button type="submit" class="${danger ? btnPrimary.replace('bg-brand', 'bg-red-600').replace('hover:bg-blue-800', 'hover:bg-red-700') : btnPrimary}">${esc(ok)}</button>
+        </div>
+      </form>`;
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector('#dlg-in');
+    const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(value !== null ? null : false); } };
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('mousedown', e => { if (e.target === wrap) done(value !== null ? null : false); });
+    wrap.querySelector('#dlg-no').onclick = () => done(value !== null ? null : false);
+    wrap.querySelector('form').onsubmit = e => { e.preventDefault(); done(inp ? inp.value : true); };
+    setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else wrap.querySelector('[type=submit]').focus(); });
+  });
+}
+const askText = (title, value = '', ok = 'Save') => dialog({ title, value, ok });          // -> text, or null if cancelled
+const askConfirm = (title, message, ok = 'Delete') => dialog({ title, message, ok, danger: true });   // -> true / false
+// Short message at the bottom of the screen (replaces alert)
+function notify(msg) {
+  let box = document.getElementById('toast');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'toast'; box.setAttribute('role', 'status');
+    box.className = 'fixed left-1/2 -translate-x-1/2 bottom-6 z-[70] max-w-[90vw] px-4 py-3 rounded-xl bg-[#141c2b] text-white dark:bg-white dark:text-[#141c2b] shadow-2xl text-sm font-medium transition-opacity duration-300 opacity-0 pointer-events-none';
+    document.body.appendChild(box);
+  }
+  box.textContent = msg; box.classList.remove('opacity-0');
+  clearTimeout(notify.t); notify.t = setTimeout(() => box.classList.add('opacity-0'), 4000);
+}
+
 const icon = {
   plus: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   trash: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
@@ -176,7 +304,8 @@ const icon = {
   left: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
   right: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',
   play: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
-  shuffle: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>'
+  shuffle: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+  image: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/></svg>'
 };
 
 /* ---------- GitHub gist sync ----------
@@ -205,10 +334,63 @@ function scheduleSync() {                       // called after every local save
 async function gh(path, opts = {}) {
   const res = await fetch('https://api.github.com' + path, { ...opts, headers: {
     Authorization: 'Bearer ' + getSync().token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
-  if (res.status === 401) throw new Error('GitHub rejected the token. Create a new classic token with the "gist" permission.');
-  if (res.status === 404) throw new Error('Gist not found. Check the gist ID, and that the token is from the same GitHub account.');
-  if (!res.ok) throw new Error('GitHub error ' + res.status);
+  if (!res.ok) {
+    const err = new Error(res.status === 401 ? 'GitHub rejected the token. Create a new classic token with the "gist" permission.'
+      : res.status === 404 ? 'Gist not found. Check the gist ID, and that the token is from the same GitHub account.'
+      : 'GitHub error ' + res.status);
+    err.status = res.status; throw err;
+  }
   return res.json();
+}
+
+/* Images sync through a SECOND private gist (one file per image, img_<id>.txt),
+   so the main data file stays small and normal syncs stay fast. Its id is saved
+   inside the main data file (imgGist), so other devices find it on their own.
+   Each device remembers which images it already uploaded (UPKEY) and downloads
+   only the images it is missing, one by one, from the gist's raw file links. */
+const UPKEY = 'deckly:imgup';
+const loadUp = gist => { try { const u = JSON.parse(localStorage.getItem(UPKEY)); if (u && u.gist === gist) return new Set(u.ids); } catch (e) {} return new Set(); };
+const saveUp = (gist, set) => { try { localStorage.setItem(UPKEY, JSON.stringify({ gist, ids: [...set] })); } catch (e) {} };
+
+async function pushImages(cfg) {
+  const done = loadUp(cfg.imgGist || null);
+  const todo = [...usedImageIds()].filter(id => !done.has(id) && images.has(id));
+  for (let i = 0; i < todo.length; i += 8) {             // 8 images per request keeps each upload small
+    const batch = todo.slice(i, i + 8);
+    setMsg(`Uploading images… ${i} of ${todo.length}`);
+    const body = JSON.stringify({ description: 'Haorannote images', public: false,
+      files: Object.fromEntries(batch.map(id => ['img_' + id + '.txt', { content: images.get(id) }])) });
+    if (cfg.imgGist) {
+      try { await gh('/gists/' + cfg.imgGist, { method: 'PATCH', body }); }
+      catch (e) {
+        if (e.status !== 404) throw e;
+        cfg.imgGist = null; setSync(cfg); return pushImages(cfg);   // image gist is gone: start a new one
+      }
+    } else {
+      const g = await gh('/gists', { method: 'POST', body });
+      cfg.imgGist = g.id; if (g.owner && g.owner.login) cfg.owner = g.owner.login;
+    }
+    batch.forEach(id => done.add(id));
+    saveUp(cfg.imgGist, done); setSync(cfg);
+  }
+}
+
+async function pullImages(cfg) {
+  if (!cfg.imgGist || !cfg.owner || !/^[A-Za-z0-9-]+$/.test(cfg.owner)) return 0;
+  const missing = [...usedImageIds()].filter(id => !images.has(id));
+  const done = loadUp(cfg.imgGist);
+  let got = 0;
+  for (const id of missing) {
+    setMsg(`Downloading images… ${got} of ${missing.length}`);
+    try {
+      const res = await fetch(`https://gist.githubusercontent.com/${cfg.owner}/${cfg.imgGist}/raw/img_${id}.txt`, { cache: 'no-store' });
+      if (!res.ok) continue;                               // not uploaded yet: try again next sync
+      const t = (await res.text()).trim();
+      if (isImgData(t)) { saveImage(id, t); done.add(id); got++; }
+    } catch (e) {}
+  }
+  saveUp(cfg.imgGist, done);
+  return got;
 }
 
 // Rebuild records from known fields only, so a bad file can't inject junk
@@ -217,7 +399,7 @@ function cleanData(data) {
   return {
     decks: (data.decks || []).filter(d => d && typeof d.title === 'string' && Array.isArray(d.cards)).map(d => ({
       id: String(d.id || uid()), title: d.title, folderId: d.folderId || null, modified: +d.modified || 0,
-      cards: d.cards.filter(isCard).map(c => ({ term: c.term, definition: c.definition })) })),
+      cards: d.cards.filter(isCard).map(cleanCard) })),
     folders: (data.folders || []).filter(f => f && typeof f.name === 'string').map(f => ({
       id: String(f.id || uid()), name: f.name, created: +f.created || 0, modified: +f.modified || 0 }))
   };
@@ -237,22 +419,30 @@ async function syncNow() {
     let remoteText = null;
     if (cfg.gistId) {
       const g = await gh('/gists/' + cfg.gistId);
+      if (g.owner && g.owner.login) cfg.owner = g.owner.login;
       const f = g.files && g.files[SYNC_FILE];
       if (f) {
         remoteText = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
         const r = JSON.parse(remoteText), rc = cleanData(r), rt = r.tomb || {};
+        if (typeof r.imgGist === 'string' && /^[0-9a-f]+$/i.test(r.imgGist)) cfg.imgGist = r.imgGist;   // use the shared image gist
         ['d', 'f'].forEach(k => Object.entries(rt[k] || {}).forEach(([id, t]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, +t || 0); }));
         decks = mergeList(decks, rc.decks, 'd'); folders = mergeList(folders, rc.folders, 'f');
         decks.forEach(d => { if (d.folderId && !folders.some(x => x.id === d.folderId)) d.folderId = null; });
         saveDecks(); saveFolders(); saveTomb();
       }
     }
-    const content = JSON.stringify({ app: 'JimNote', decks, folders, tomb });
+    await pushImages(cfg);                    // upload new images first, so the data file can name the image gist
+    const content = JSON.stringify({ app: 'JimNote', decks, folders, tomb, ...(cfg.imgGist ? { imgGist: cfg.imgGist } : {}) });
     if (content !== remoteText) {
+      setMsg('Syncing…');
       const body = JSON.stringify({ description: 'JimNote data', public: false, files: { [SYNC_FILE]: { content } } });
       if (cfg.gistId) await gh('/gists/' + cfg.gistId, { method: 'PATCH', body });
-      else cfg.gistId = (await gh('/gists', { method: 'POST', body })).id;   // first sync creates a private gist
+      else {                                  // first sync creates a private gist
+        const g = await gh('/gists', { method: 'POST', body });
+        cfg.gistId = g.id; if (g.owner && g.owner.login) cfg.owner = g.owner.login;
+      }
     }
+    await pullImages(cfg);                    // fetch images other devices added
     cfg.last = Date.now(); setSync(cfg);
     setMsg('Synced at ' + new Date(cfg.last).toLocaleTimeString());
     const gi = document.getElementById('sync-gist'); if (gi) gi.value = cfg.gistId;
@@ -295,7 +485,7 @@ function openSync() {
     const token = $('#sync-token').value.trim();
     if (!token) return setMsg('Paste your GitHub token first.');
     const gistId = $('#sync-gist').value.trim().split('/').pop();   // also accepts a full gist URL
-    setSync({ token, gistId, last: cfg.last });
+    setSync({ ...(getSync() || {}), token, gistId, last: cfg.last });   // keep the image-gist details
     cfg.token = token;
     syncNow();
   };
@@ -307,7 +497,7 @@ function openSync() {
 function render() {
   if (view !== 'study' && view !== 'listen') stopSpeech();
   if (view !== 'listen') stopListen();
-  ({ dashboard: renderDashboard, editor: renderEditor, study: renderStudy, quiz: renderQuiz, listen: renderListen })[view]();
+  ({ dashboard: renderDashboard, editor: renderEditor, study: renderStudy, quiz: renderQuiz, listen: renderListen, match: renderMatch })[view]();
   window.scrollTo(0, 0);
 }
 function go(v) { view = v; render(); }
@@ -365,7 +555,8 @@ const LBKEY = 'deckly:lastbackup';
 const lastBackup = () => { try { return +localStorage.getItem(LBKEY) || 0; } catch (e) { return 0; } };
 
 function backupAll() {
-  const data = { app: 'JimNote', version: 1, exported: Date.now(), decks, folders };
+  const imgs = Object.fromEntries([...usedImageIds()].filter(id => images.has(id)).map(id => [id, images.get(id)]));
+  const data = { app: 'JimNote', version: 1, exported: Date.now(), decks, folders, images: imgs };   // images travel inside the backup
   downloadTxt(`haorannote-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');
   try { localStorage.setItem(LBKEY, String(Date.now())); } catch (e) {}
   render();
@@ -380,8 +571,9 @@ function restoreFrom(file) {
       // Re-build every record from known fields only, so a bad file can't inject junk
       const inDecks = (data.decks || []).filter(d => d && typeof d.title === 'string' && Array.isArray(d.cards)).map(d => ({
         id: String(d.id || uid()), title: d.title, folderId: d.folderId || null, modified: +d.modified || 0,
-        cards: d.cards.filter(isCard).map(c => ({ term: c.term, definition: c.definition }))
+        cards: d.cards.filter(isCard).map(cleanCard)
       }));
+      Object.entries(data.images || {}).forEach(([id, v]) => { if (isImgId(id) && isImgData(v) && !images.has(id)) saveImage(id, v); });
       const inFolders = (data.folders || []).filter(f => f && typeof f.name === 'string')
         .map(f => ({ id: String(f.id || uid()), name: f.name, created: +f.created || 0 }));
       const haveD = new Set(decks.map(d => d.id)), haveF = new Set(folders.map(f => f.id));
@@ -389,20 +581,22 @@ function restoreFrom(file) {
       decks = [...decks, ...newD]; folders = [...folders, ...newF];
       decks.forEach(d => { if (d.folderId && !folders.some(f => f.id === d.folderId)) d.folderId = null; });
       saveDecks(); saveFolders();
-      alert(`Restored ${newD.length} deck${newD.length === 1 ? '' : 's'} and ${newF.length} folder${newF.length === 1 ? '' : 's'}.`);
+      notify(`Restored ${newD.length} deck${newD.length === 1 ? '' : 's'} and ${newF.length} folder${newF.length === 1 ? '' : 's'}.`);
       render();
-    } catch (e) { alert('That file could not be read. Choose a .json backup made by Haorannote.'); }
+    } catch (e) { notify('That file could not be read. Choose a .json backup made by Haorannote.'); }
   };
   rd.readAsText(file);
 }
 
 function deckCard(d) {
+  const ni = d.cards.filter(c => c.image).length;
   return `<article class="rounded-2xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-5 hover:border-brand dark:hover:border-brand-light hover:-translate-y-0.5 transition">
     <h3 class="text-lg font-bold truncate">${esc(d.title)}</h3>
-    <p class="text-sm opacity-60 mt-1">${d.cards.length} card${d.cards.length === 1 ? '' : 's'}${d.modified ? ' · edited ' + fmtDate(d.modified) : ''}</p>
+    <p class="text-sm opacity-60 mt-1">${d.cards.length} card${d.cards.length === 1 ? '' : 's'}${ni ? ` · ${ni} image${ni === 1 ? '' : 's'}` : ''}${d.modified ? ' · edited ' + fmtDate(d.modified) : ''}</p>
     <div class="mt-5 flex flex-wrap items-center gap-2">
       <button data-study="${d.id}" class="${btnPrimary} !py-2">${icon.play} Study</button>
       <button data-quiz="${d.id}" class="${btnGhost} !py-2">Quiz</button>
+      <button data-match="${d.id}" class="${btnGhost} !py-2">Match</button>
       <button data-edit="${d.id}" aria-label="Edit deck" class="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">${icon.edit}</button>
       <button data-export="${d.id}" aria-label="Export deck as text file" title="Export as .txt" class="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">${icon.download}</button>
       <button data-del="${d.id}" aria-label="Delete deck" class="p-2 rounded-lg hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition ml-auto">${icon.trash}</button>
@@ -427,6 +621,7 @@ function renderDashboard() {
   const folder = folders.find(f => f.id === currentFolder);
   if (currentFolder && !folder) currentFolder = null;
   absorbOrphanStars();
+  gcImages();   // clear out images from deleted cards or cancelled edits
   const deckList = sortItems(userDecks().filter(d => (d.folderId || null) === currentFolder), 'title', 'modified');
   const sd = starDeck(currentFolder), nStar = sd ? sd.cards.length : 0;
   const folderList = currentFolder ? [] : sortItems(folders.map(f => ({ ...f, mod: folderModified(f) })), 'name', 'mod');
@@ -486,8 +681,8 @@ function renderDashboard() {
     try { localStorage.setItem('deckly:sort', sort); } catch (err) {}
     render();
   };
-  q('[data-newfolder]').forEach(b => b.onclick = () => {
-    const name = (prompt('Folder name') || '').trim();
+  q('[data-newfolder]').forEach(b => b.onclick = async () => {
+    const name = ((await askText('New folder', '', 'Create')) || '').trim();
     if (!name) return;
     folders.push({ id: uid(), name, created: Date.now(), modified: Date.now() });
     saveFolders();
@@ -498,17 +693,17 @@ function renderDashboard() {
     el.onclick = open;
     el.onkeydown = e => { if (e.key === 'Enter') open(e); };
   });
-  q('[data-rename]').forEach(b => b.onclick = () => {
+  q('[data-rename]').forEach(b => b.onclick = async () => {
     const f = folders.find(x => x.id === b.dataset.rename);
-    const name = (prompt('Rename folder', f.name) || '').trim();
+    const name = ((await askText('Rename folder', f.name)) || '').trim();
     if (!name) return;
     f.name = name; f.modified = Date.now();
     saveFolders();
     render();
   });
-  q('[data-delfolder]').forEach(b => b.onclick = () => {
+  q('[data-delfolder]').forEach(b => b.onclick = async () => {
     const f = folders.find(x => x.id === b.dataset.delfolder);
-    if (!confirm(`Delete folder "${f.name}"? Its decks will be kept and moved to your main list.`)) return;
+    if (!(await askConfirm('Delete folder?', `"${f.name}" will be deleted. Its decks will be kept and moved to your main list.`))) return;
     decks.forEach(d => { if (d.folderId === f.id && !isStarDeck(d)) { d.folderId = null; d.modified = Date.now(); } });
     absorbStars(f.id);   // this folder's starred cards join the main list's Starred deck
     folders = folders.filter(x => x.id !== f.id);
@@ -517,6 +712,7 @@ function renderDashboard() {
     render();
   });
   q('[data-quiz]').forEach(b => b.onclick = () => startQuiz(decks.find(d => d.id === b.dataset.quiz)));
+  q('[data-match]').forEach(b => b.onclick = () => startMatch(decks.find(d => d.id === b.dataset.match)));
   q('[data-mixquiz]').forEach(b => b.onclick = () => startMixPick(currentFolder));
   q('[data-listen]').forEach(b => b.onclick = () => startListen(currentFolder));
   q('[data-export]').forEach(b => b.onclick = () => exportDeck(decks.find(d => d.id === b.dataset.export)));
@@ -531,12 +727,12 @@ function renderDashboard() {
   q('[data-edit]').forEach(b => b.onclick = () => { editingId = b.dataset.edit; go('editor'); });
   q('[data-study]').forEach(b => b.onclick = () => {
     studyDeck = decks.find(d => d.id === b.dataset.study);
-    if (!studyDeck.cards.length) return alert('This deck has no cards yet. Edit it to add some.');
+    if (!studyDeck.cards.length) return notify('This deck has no cards yet. Edit it to add some.');
     idx = 0; go('study');
   });
-  q('[data-del]').forEach(b => b.onclick = () => {
+  q('[data-del]').forEach(b => b.onclick = async () => {
     const d = decks.find(x => x.id === b.dataset.del);
-    if (confirm(`Delete "${d.title}"? This can't be undone.`)) {
+    if (await askConfirm('Delete deck?', `"${d.title}" will be deleted. This can't be undone.`)) {
       decks = decks.filter(x => x.id !== d.id);
       tomb.d[d.id] = Date.now(); saveTomb();   // remember the deletion so sync doesn't bring it back
       saveDecks();            // persist the deletion
@@ -620,13 +816,31 @@ function openImport(onDone) {
 }
 
 /* ---------- Deck editor ---------- */
-function rowHTML(t = '', df = '') {
-  return `<div class="row grid grid-cols-[1fr_auto] gap-2 p-3 rounded-xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10">
+// The image slot of an editor row: an "add image" button, or a thumbnail with a remove (×) badge
+function imgCellHTML(id) {
+  if (!id) return `<button type="button" class="pick p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition" aria-label="Add image" title="Add image (you can also paste or drop one onto the row)">${icon.image}</button>`;
+  const src = imgSrc(id);
+  return `<div class="relative w-11 h-11">
+    <button type="button" class="pick w-11 h-11 rounded-lg overflow-hidden border border-black/15 dark:border-white/15 bg-black/5 dark:bg-white/5 flex items-center justify-center" aria-label="Change image" title="Change image">${src ? `<img src="${src}" alt="" draggable="false" class="w-full h-full object-cover">` : '<span class="text-[10px] opacity-60 leading-tight">not synced</span>'}</button>
+    <button type="button" class="unimg absolute -top-2 -right-2 w-5 h-5 rounded-full bg-black/75 text-white text-sm leading-none flex items-center justify-center hover:bg-red-600 transition" aria-label="Remove image" title="Remove image">&times;</button>
+  </div>`;
+}
+// Larger preview shown under a row that has an image
+function imgPrevHTML(id) {
+  if (!id) return '';
+  const src = imgSrc(id);
+  return src ? `<img src="${src}" alt="Card image" draggable="false" class="max-h-48 max-w-full rounded-lg object-contain border border-black/10 dark:border-white/10">`
+    : `<p class="text-sm opacity-60">This image hasn’t synced to this device yet.</p>`;
+}
+function rowHTML(t = '', df = '', img = '') {
+  return `<div class="row grid grid-cols-[1fr_auto_auto] gap-2 p-3 rounded-xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10" data-img="${esc(img || '')}">
     <div class="grid sm:grid-cols-2 gap-2">
       <input class="${input} term" placeholder="Term" value="${esc(t)}">
       <input class="${input} def" placeholder="Definition" value="${esc(df)}">
     </div>
+    <div class="imgcell self-center">${imgCellHTML(img)}</div>
     <button type="button" class="rm p-2 self-center rounded-lg hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition" aria-label="Remove row">${icon.trash}</button>
+    <div class="imgprev col-span-3 empty:hidden">${imgPrevHTML(img)}</div>
   </div>`;
 }
 
@@ -634,7 +848,13 @@ function renderEditor() {
   const deck = decks.find(d => d.id === editingId);
   const cards = deck ? deck.cards : [{ term: '', definition: '' }, { term: '', definition: '' }, { term: '', definition: '' }];
   $app.innerHTML = `
-    <h1 class="text-3xl font-bold tracking-tight mb-6">${deck ? 'Edit deck' : 'New deck'}</h1>
+    <div class="sticky top-16 z-[5] -mx-4 px-4 py-3 mb-4 flex items-center justify-between gap-3 flex-wrap bg-[#f2f5fa]/90 dark:bg-[#0d121b]/90 backdrop-blur">
+      <h1 class="text-3xl font-bold tracking-tight">${deck ? 'Edit deck' : 'New deck'}</h1>
+      <div class="flex gap-2">
+        <button data-cancel class="${btnGhost}">Cancel</button>
+        <button data-save class="${btnPrimary}">Save deck</button>
+      </div>
+    </div>
     <label class="block text-sm font-medium mb-1" for="title">Title or subject</label>
     <input id="title" class="${input} text-lg mb-4" placeholder="e.g. Spanish – Food vocabulary" value="${deck ? esc(deck.title) : ''}">
     <label class="block text-sm font-medium mb-1" for="folder">Folder</label>
@@ -642,24 +862,62 @@ function renderEditor() {
       <option value="">No folder</option>
       ${folders.map(f => `<option value="${f.id}" ${(deck ? deck.folderId : currentFolder) === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
     </select>
+    <p class="text-sm opacity-60 mb-3">To add a picture to a card, click ${icon.image.replace('w-5 h-5', 'w-4 h-4 inline -mt-0.5')} on its row, or paste or drop an image onto the row.</p>
+    <input type="file" id="imgfile" accept="image/*" class="hidden">
     <div id="rows" class="space-y-3"></div>
     <div class="grid grid-cols-2 gap-3 mt-4">
       <button id="add" type="button" class="${btnGhost} justify-center">${icon.plus} Add card</button>
       <button id="import" type="button" class="${btnGhost} justify-center">${icon.upload} Import cards</button>
     </div>
     <div class="flex gap-3 mt-8 justify-end">
-      <button id="cancel" class="${btnGhost}">Cancel</button>
-      <button id="save" class="${btnPrimary}">Save deck</button>
+      <button data-cancel class="${btnGhost}">Cancel</button>
+      <button data-save class="${btnPrimary}">Save deck</button>
     </div>`;
 
   const rows = document.getElementById('rows');
-  const addRow = (t, d) => rows.insertAdjacentHTML('beforeend', rowHTML(t, d));
-  cards.forEach(c => addRow(c.term, c.definition));
+  const addRow = (t, d, img) => rows.insertAdjacentHTML('beforeend', rowHTML(t, d, img));
+  cards.forEach(c => addRow(c.term, c.definition, c.image));
 
-  // Event delegation: one listener handles every row's remove button
+  // Images: shrink the file, store it, and remember its id on the row (saved with the deck)
+  const imgFile = document.getElementById('imgfile');
+  let imgRow = null;
+  const attach = async (row, file) => {
+    if (!row || !file) return;
+    const cell = row.querySelector('.imgcell'), prev = row.querySelector('.imgprev');
+    cell.innerHTML = '<span class="text-xs opacity-60 px-1">Loading…</span>';
+    let error = '';
+    // (some systems give HEIC and other photos an empty file type, so only reject clear non-images)
+    if (file.type && !/^image\//.test(file.type)) error = 'That file isn’t an image.';
+    else {
+      try { const data = await compressImage(file), id = uid(); saveImage(id, data); row.dataset.img = id; }
+      catch (err) { error = err.message; }
+    }
+    paintRowImg(row);
+    if (error) prev.innerHTML = `<p class="text-sm text-red-600 dark:text-red-400">${esc(error)}</p>` + prev.innerHTML;
+  };
+  const paintRowImg = row => {
+    row.querySelector('.imgcell').innerHTML = imgCellHTML(row.dataset.img);
+    row.querySelector('.imgprev').innerHTML = imgPrevHTML(row.dataset.img);
+  };
+  imgFile.onchange = () => { const f = imgFile.files[0]; imgFile.value = ''; attach(imgRow, f); };
+  rows.addEventListener('paste', e => {
+    const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); attach(e.target.closest('.row'), f); }
+  });
+  rows.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  rows.addEventListener('drop', e => {
+    const f = e.dataTransfer && [...e.dataTransfer.files].find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); attach(e.target.closest('.row'), f); }
+  });
+
+  // Event delegation: one listener handles every row's buttons
   rows.onclick = e => {
     const rm = e.target.closest('.rm');
-    if (rm) rm.closest('.row').remove();
+    if (rm) return rm.closest('.row').remove();
+    const pick = e.target.closest('.pick');
+    if (pick) { imgRow = pick.closest('.row'); return imgFile.click(); }
+    const un = e.target.closest('.unimg');
+    if (un) { const row = un.closest('.row'); row.dataset.img = ''; paintRowImg(row); }
   };
   document.getElementById('add').onclick = () => {
     addRow();
@@ -672,17 +930,18 @@ function renderEditor() {
     });
     imported.forEach(c => addRow(c.term, c.definition));
   });
-  document.getElementById('cancel').onclick = () => go('dashboard');
-  document.getElementById('save').onclick = () => {
+  $app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => go('dashboard'));
+  const save = () => {
     const title = document.getElementById('title').value.trim();
     // Read every row from the DOM, keep only rows where both fields are filled
     const newCards = [...rows.querySelectorAll('.row')].map(r => ({
       term: r.querySelector('.term').value.trim(),
-      definition: r.querySelector('.def').value.trim()
+      definition: r.querySelector('.def').value.trim(),
+      ...(r.dataset.img ? { image: r.dataset.img } : {})
     })).filter(c => c.term && c.definition);
 
-    if (!title) return alert('Please give your deck a title.');
-    if (!newCards.length) return alert('Add at least one card with both a term and a definition.');
+    if (!title) return notify('Please give your deck a title.');
+    if (!newCards.length) return notify('Add at least one card with both a term and a definition.');
 
     const folderId = document.getElementById('folder').value || null;
     const modified = Date.now();                                        // used by "Date modified" sort
@@ -692,6 +951,7 @@ function renderEditor() {
     saveDecks();   // write the whole decks array to localStorage
     go('dashboard');
   };
+  $app.querySelectorAll('[data-save]').forEach(b => b.onclick = save);   // Save buttons at the top and bottom
   document.getElementById('title').focus();
 }
 
@@ -723,7 +983,7 @@ function setStar(c, on, fid) {
   let sd = starDeck(fid);
   if (!sd) { sd = { id: starIdFor(fid), title: starTitle(fid), cards: [], folderId: fid, modified: Date.now() }; decks.unshift(sd); }
   if (studyDeck === sd) studyDeck = { ...sd, cards: [...sd.cards] };   // keep the open study session stable
-  sd.cards = on ? [...sd.cards, { term: c.term, definition: c.definition }] : sd.cards.filter(x => cardKey(x) !== cardKey(c));
+  sd.cards = on ? [...sd.cards, cleanCard(c)] : sd.cards.filter(x => cardKey(x) !== cardKey(c));   // starred copy keeps the image
   sd.modified = Date.now();
   saveDecks();
 }
@@ -1070,15 +1330,21 @@ function renderListenPlay() {
 }
 
 /* ---------- Study mode ---------- */
+// Study mode: whether card pictures are shown (remembered)
+let studyImg = (() => { try { return localStorage.getItem('deckly:studyimg') !== '0'; } catch (e) { return true; } })();
 function renderStudy() {
   const total = studyDeck.cards.length;
+  const hasImg = studyDeck.cards.some(c => c.image);
+  const cimg = `<img data-cimg alt="Card image" draggable="false" class="hidden shrink min-h-0 max-w-full max-h-[55%] object-contain rounded-xl mb-3 pointer-events-none">`;
   $app.innerHTML = `
     <div class="max-w-2xl mx-auto">
       <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
         <button id="back" class="${btnGhost} !py-2">${icon.left} Decks</button>
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
+          ${hasImg ? `<button id="imgtoggle" aria-pressed="${studyImg}" class="${btnGhost} !py-2"></button>` : ''}
           <button id="shuffle" class="${btnGhost} !py-2">${icon.shuffle} Shuffle</button>
           <button id="quiz" class="${btnGhost} !py-2">Quiz</button>
+          <button id="match" class="${btnGhost} !py-2">Match</button>
         </div>
       </div>
       <h1 class="text-xl font-bold truncate">${esc(studyDeck.title)}</h1>
@@ -1093,22 +1359,22 @@ function renderStudy() {
       <div id="slide">
         <div class="scene">
          <div id="lift" class="lift">
-          <div id="card" role="button" tabindex="0" aria-label="Flip card" class="card relative h-72 sm:h-80 cursor-pointer select-none">
+          <div id="card" role="button" tabindex="0" aria-label="Flip card" class="card relative ${hasImg ? 'h-96 sm:h-[28rem]' : 'h-72 sm:h-80'} cursor-pointer select-none">
             <div class="face absolute inset-0 rounded-3xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 shadow-lg flex flex-col items-center justify-center p-8 text-center">
               <button data-star="front" class="star-btn absolute top-3 right-3 z-10 p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light">${icon.star}</button>
-              <span id="front-label" class="text-sm opacity-50 mb-3"></span>
+              <span id="front-label" class="text-sm opacity-50 mb-3"></span>${cimg}
               <p id="front" class="font-card-front text-2xl sm:text-3xl font-bold card-text break-words max-w-full"></p>
             </div>
             <div class="face back absolute inset-0 rounded-3xl bg-brand text-white shadow-lg flex flex-col items-center justify-center p-8 text-center">
               <button data-star="back" class="star-btn absolute top-3 right-3 z-10 p-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light">${icon.star}</button>
-              <span id="back-label" class="text-sm opacity-70 mb-3"></span>
+              <span id="back-label" class="text-sm opacity-70 mb-3"></span>${cimg}
               <p id="back-text" class="font-card-back text-xl sm:text-2xl font-medium card-text break-words max-w-full"></p>
             </div>
           </div>
          </div>
         </div>
       </div>
-      <p class="text-center text-sm opacity-50 mt-4">Click the card or press Space to flip. Use ← → to navigate, S to star.</p>
+      <p class="text-center text-sm opacity-50 mt-4">Click the card or press Space to flip. Use ← → to navigate, S to star${hasImg ? ', I to show or hide images' : ''}.</p>
 
       ${canSpeak ? `<div class="flex items-center justify-center gap-4 mt-5 flex-wrap">
         <button id="listen" aria-label="Read aloud" class="${btnGhost} !py-2">${icon.speaker} Listen</button>
@@ -1148,7 +1414,24 @@ function renderStudy() {
   const toggleStar = () => {
     const c = studyDeck.cards[idx], on = !isStarred(c, studyDeck.folderId);
     setStar(c, on, studyDeck.folderId); paintStar();
+    const shown = stars.find(b => (b.dataset.star === 'back') === card.classList.contains('flipped'));
+    countStar(c, shown.getBoundingClientRect());   // easter egg: 10 in a row
     stars.forEach(b => { b.classList.remove('pop'); if (on) { void b.offsetWidth; b.classList.add('pop'); } });
+  };
+  const paintImg = () => {                     // picture appears on both faces while images are on
+    const c = studyDeck.cards[idx], src = studyImg && c.image ? imgSrc(c.image) : '';
+    card.querySelectorAll('[data-cimg]').forEach(im => { im.classList.toggle('hidden', !src); if (src) im.src = src; else im.removeAttribute('src'); });
+    const t = $('imgtoggle');
+    if (t) {
+      t.innerHTML = icon.image + (studyImg ? ' Hide images' : ' Show images');
+      t.setAttribute('aria-pressed', String(studyImg));
+      t.title = c.image ? (c.image && !imgSrc(c.image) ? "This card's image hasn't synced to this device yet" : 'This card has an image') : 'This card has no image';
+    }
+  };
+  if ($('imgtoggle')) $('imgtoggle').onclick = () => {
+    studyImg = !studyImg;
+    try { localStorage.setItem('deckly:studyimg', studyImg ? '1' : '0'); } catch (e) {}
+    paintImg();
   };
   lift.onanimationend = () => lift.classList.remove('lifting');   // shadow settles back down after the lift
   stars.forEach(b => {
@@ -1156,6 +1439,7 @@ function renderStudy() {
     b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); };   // don't flip the card
   });
   const show = dir => {
+    resetStarRun();                             // easter egg: a new card breaks a star-click run
     const c = studyDeck.cards[idx];
     // Reset the flip instantly (no animation) so the next answer never flashes mid-turn
     card.style.transition = 'none'; stars.forEach(b => b.style.transition = 'none');
@@ -1168,7 +1452,7 @@ function renderStudy() {
     $('back-label').textContent = sideName(first === 'term' ? 'def' : 'term');
     $('count').textContent = `Card ${idx + 1} of ${total}`;
     $('bar').style.width = ((idx + 1) / total * 100) + '%';
-    paintStar();
+    paintStar(); paintImg();
     ['prev', 'next'].forEach(id => {
       const off = id === 'prev' ? idx === 0 : idx === total - 1;
       $(id).disabled = off; $(id).classList.toggle('opacity-40', off);
@@ -1182,6 +1466,7 @@ function renderStudy() {
   const move = n => { const j = idx + n; if (j >= 0 && j < total) { idx = j; show(n); } };
 
   card.onclick = () => {
+    resetStarRun();                             // easter egg: flipping breaks a star-click run
     const flipped = card.classList.toggle('flipped');
     lift.classList.remove('lifting'); void lift.offsetWidth; lift.classList.add('lifting');   // replay the lift each flip
     paintStar();
@@ -1191,6 +1476,7 @@ function renderStudy() {
   $('next').onclick = () => move(1);
   $('back').onclick = () => go('dashboard');
   $('quiz').onclick = () => startQuiz(studyDeck);
+  $('match').onclick = () => startMatch(studyDeck);
   $('shuffle').onclick = () => {
     // Shuffle a COPY so the saved order in localStorage is untouched
     studyDeck = { ...studyDeck, cards: shuffleArr(studyDeck.cards) };
@@ -1270,7 +1556,8 @@ function fmtTime(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).pad
 // Bump this whenever the question-generation algorithm changes. Two devices only
 // produce identical quizzes if they run the same engine version.
 const QUIZ_ENGINE = 2;
-const quizId = qs => hashSeed(JSON.stringify(qs))().toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
+// (images are left out, so adding pictures never changes a seeded quiz's ID)
+const quizId = qs => hashSeed(JSON.stringify(qs.map(({ prompt, answer, options }) => ({ prompt, answer, options }))))().toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
 
 // Seconds on the stopwatch: runs up from 0 and freezes once the last answer is given
 const elapsedSec = q => Math.floor(((q.finishedAt || Date.now()) - q.startedAt) / 1000);
@@ -1287,7 +1574,7 @@ function buildSeeded(deck, seed, side) {
   const pool = [...new Set(cards.map(back))];
   return picked.map(c => {
     const wrong = shuffleWith(rng, pool.filter(t => t !== back(c))).slice(0, 3);
-    return { prompt: front(c), answer: back(c), options: shuffleWith(rng, [back(c), ...wrong]) };
+    return { prompt: front(c), answer: back(c), options: shuffleWith(rng, [back(c), ...wrong]), ...(c.image ? { image: c.image } : {}) };
   });
 }
 
@@ -1399,7 +1686,7 @@ function renderMixPick() {
   document.getElementById('mixnone').onclick = () => { boxes.forEach(b => b.checked = false); update(); };
   document.getElementById('mixgo').onclick = () => {
     const m = mixDeck(q.picked, q.folderId);
-    if (m.cards.length < 2) return alert('Pick decks with at least 2 cards in total.');
+    if (m.cards.length < 2) return notify('Pick decks with at least 2 cards in total.');
     quiz = { deck: m, stage: 'setup' };
     render();
   };
@@ -1408,7 +1695,7 @@ function renderMixPick() {
 }
 
 function startQuiz(deck) {
-  if (deck.cards.length < 2) return alert('Add at least 2 cards to take a quiz.');
+  if (deck.cards.length < 2) return notify('Add at least 2 cards to take a quiz.');
   quiz = { deck, stage: 'setup' };
   go('quiz');
 }
@@ -1416,7 +1703,7 @@ function buildQuiz(deck, n) {
   return shuffleArr(deck.cards).slice(0, n).map(c => {
     const answer = backOf(c);
     const wrong = shuffleArr([...new Set(deck.cards.map(backOf))].filter(t => t !== answer)).slice(0, 3);
-    return { prompt: frontOf(c), answer, options: shuffleArr([answer, ...wrong]) };
+    return { prompt: frontOf(c), answer, options: shuffleArr([answer, ...wrong]), ...(c.image ? { image: c.image } : {}) };
   });
 }
 
@@ -1426,7 +1713,7 @@ icon.cross = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-widt
 
 // Rebuild the card a question came from (questions store only prompt/answer,
 // which keeps seeded quiz IDs unchanged)
-const qCard = (x, side) => side === 'term' ? { term: x.prompt, definition: x.answer } : { term: x.answer, definition: x.prompt };
+const qCard = (x, side) => ({ ...(side === 'term' ? { term: x.prompt, definition: x.answer } : { term: x.answer, definition: x.prompt }), ...(x.image ? { image: x.image } : {}) });
 
 function renderQuiz() {
   const q = quiz;
@@ -1466,7 +1753,7 @@ function renderQuiz() {
     const green = 'border-emerald-500 bg-emerald-500/15';
     /* Study aids for this question (tips + cross-outs). Kept per question and reset
        automatically whenever the question list or the question number changes. */
-    if (!q.aid || q.aid.qs !== q.qs || q.aid.i !== q.i) q.aid = { qs: q.qs, i: q.i, tipped: [], crossed: [] };
+    if (!q.aid || q.aid.qs !== q.qs || q.aid.i !== q.i) q.aid = { qs: q.qs, i: q.i, tipped: [], crossed: [], img: false };
     const aid = q.aid;
     const optBase = 'flex-1 min-w-0 text-left px-4 py-3.5 rounded-xl border-2 transition break-words ';
     const optState = k => {
@@ -1526,6 +1813,10 @@ function renderQuiz() {
           </div>
         </div>
         <p class="font-card-front text-2xl font-bold break-words">${esc(cur.prompt)}</p>
+        ${cur.image ? `<button id="qimg" aria-pressed="${aid.img}" aria-controls="qimgbox" class="${btnGhost} !py-1.5 !px-3 text-sm mt-4">${icon.image} <span>${aid.img ? 'Hide image' : 'Show image'}</span></button>
+        <div id="qimgbox" class="${aid.img ? '' : 'hidden'} mt-4">${imgSrc(cur.image)
+          ? `<img src="${imgSrc(cur.image)}" alt="Card image" draggable="false" class="max-h-80 max-w-full mx-auto rounded-xl object-contain">`
+          : `<p class="text-sm opacity-60">This image hasn't synced to this device yet. Sync, then try again.</p>`}</div>` : ''}
       </div>
       <div class="space-y-3">${cur.options.map(opt).join('')}</div>
       ${tipBtn ? `<div class="flex flex-wrap items-center gap-2 mt-4">${tipBtn}</div>` : ''}
@@ -1533,6 +1824,7 @@ function renderQuiz() {
     </div>`;
 
     const advance = () => {
+      resetStarRun();
       if (last) {
         q.stage = 'done';
         if (q.timed) q.elapsed = elapsedSec(q);
@@ -1580,8 +1872,15 @@ function renderQuiz() {
       aid.tipped.push(pool[Math.floor(Math.random() * pool.length)]);
       repaint();
     };
+    const qi = document.getElementById('qimg');                         // Show / hide the card's picture (in place)
+    if (qi) qi.onclick = () => {
+      aid.img = !aid.img;
+      document.getElementById('qimgbox').classList.toggle('hidden', !aid.img);
+      qi.setAttribute('aria-pressed', String(aid.img));
+      qi.querySelector('span').textContent = aid.img ? 'Hide image' : 'Show image';
+    };
     const qs = document.getElementById('qstar');
-    if (qs) qs.onclick = () => { const c = qCard(cur, q.side); setStar(c, !isStarred(c, q.deck.folderId), q.deck.folderId); render(); };
+    if (qs) qs.onclick = () => { const c = qCard(cur, q.side), r = qs.getBoundingClientRect(); setStar(c, !isStarred(c, q.deck.folderId), q.deck.folderId); render(); countStar(c, r); };
     const rd = document.getElementById('listen');                       // read the question only, never the choices
     if (rd) rd.onclick = () => { if (speaking) return stopSpeech(); speak(cur.prompt); };
     const rv = document.getElementById('reveal');
@@ -1604,7 +1903,7 @@ function renderQuiz() {
     </div>
     ${q.wrong.length ? `<h2 class="text-lg font-bold mt-6 mb-1">Review missed</h2>
       <p class="text-sm opacity-60 mb-2">Missed cards were added to ${esc(starTitle(q.deck.folderId || null))}.</p>
-      <div class="space-y-2">${q.wrong.map(w => `<div class="p-3 rounded-xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10"><p class="font-card-front font-bold text-lg break-words">${esc(w.prompt)}</p><p class="font-card-back text-emerald-700 dark:text-emerald-400 break-words">${esc(w.answer)}</p></div>`).join('')}</div>` : ''}
+      <div class="space-y-2">${q.wrong.map(w => `<div class="p-3 rounded-xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10"><p class="font-card-front font-bold text-lg break-words">${esc(w.prompt)}</p><p class="font-card-back text-emerald-700 dark:text-emerald-400 break-words">${esc(w.answer)}</p>${w.image && imgSrc(w.image) ? `<img src="${imgSrc(w.image)}" alt="Card image" class="mt-2 max-h-32 rounded-lg object-contain">` : ''}</div>`).join('')}</div>` : ''}
     <div class="flex flex-wrap gap-3 mt-6">
       ${q.wrong.length ? `<button id="retry" class="${btnPrimary}">Retry missed</button>` : ''}
       <button id="retake" class="${q.wrong.length ? btnGhost : btnPrimary}">New quiz</button>
@@ -1624,12 +1923,258 @@ function renderQuiz() {
   finish();
 }
 
+/* ---------- Match game ----------
+   Up to 6 cards are picked at random and split into 12 tiles (6 terms, 6
+   definitions) in a shuffled grid. Click a tile, then its partner: a right pair
+   fades away, a wrong pair shakes and adds a 5-second penalty. The timer at the
+   top counts up in seconds and stops when the last pair is matched. The best
+   time for each deck is remembered on this device. */
+const MATCH_PAIRS = 6, MATCH_PENALTY = 5000, MBKEY = 'deckly:matchbest';
+let match = null;
+const matchBest = () => { try { return JSON.parse(localStorage.getItem(MBKEY)) || {}; } catch (e) { return {}; } };
+const fmtSec = ms => (ms / 1000).toFixed(1);
+// Only cards whose term AND definition are unique in the deck, so two tiles never look the same
+function matchCards(deck) {
+  const nt = new Map(), nd = new Map();
+  deck.cards.forEach(c => { nt.set(c.term, (nt.get(c.term) || 0) + 1); nd.set(c.definition, (nd.get(c.definition) || 0) + 1); });
+  return deck.cards.filter(c => nt.get(c.term) === 1 && nd.get(c.definition) === 1);
+}
+function startMatch(deck) {
+  if (!deck || matchCards(deck).length < 2) return notify('Match needs at least 2 cards with different terms and definitions.');
+  match = { deck, stage: 'ready' };
+  go('match');
+}
+function playMatch() {
+  const m = match;
+  m.deck = freshDeck(m.deck);
+  const cards = shuffleArr(matchCards(m.deck)).slice(0, MATCH_PAIRS);
+  m.tiles = shuffleArr(cards.flatMap((c, i) => [{ pair: i, side: 'term', text: c.term }, { pair: i, side: 'def', text: c.definition }]));
+  Object.assign(m, { stage: 'play', sel: null, left: cards.length, penalty: 0, time: 0, startedAt: performance.now() });
+  render();
+  clearInterval(m.timerId);
+  m.timerId = setInterval(() => {
+    if (view !== 'match' || match !== m || m.stage !== 'play') return clearInterval(m.timerId);
+    const el = document.getElementById('mtimer');
+    if (el) el.textContent = fmtSec(performance.now() - m.startedAt + m.penalty);
+  }, 100);
+}
+
+function renderMatch() {
+  const m = match;
+  if (!m) return go('dashboard');
+  const best = matchBest()[m.deck.id];
+  const back = `<button data-mback class="${btnGhost} !py-2">${icon.left} Decks</button>`;
+  const bindBack = () => $app.querySelectorAll('[data-mback]').forEach(b => b.onclick = () => { clearInterval(m.timerId); go('dashboard'); });
+
+  if (m.stage === 'ready') {
+    const n = Math.min(MATCH_PAIRS, matchCards(freshDeck(m.deck)).length);
+    $app.innerHTML = `<div class="max-w-2xl mx-auto">
+      <div class="mb-4">${back}</div>
+      <div class="text-center rounded-2xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-8 sm:p-10">
+        <h1 class="text-3xl font-bold tracking-tight break-words">Match: ${esc(m.deck.title)}</h1>
+        <p class="opacity-70 mt-3">Match each term with its definition as fast as you can. Click a tile, then its partner.
+          A wrong pair adds ${MATCH_PENALTY / 1000} seconds to your time.</p>
+        <p class="text-sm opacity-60 mt-3">${n} pairs · ${best ? 'Best time ' + fmtSec(best) + ' s' : 'No best time yet'}</p>
+        <button id="mstart" class="${btnPrimary} mt-6 !px-8 !py-3 text-lg">Start game</button>
+      </div></div>`;
+    document.getElementById('mstart').onclick = playMatch;
+    document.getElementById('mstart').focus();
+    return bindBack();
+  }
+
+  if (m.stage === 'done') {
+    const isBest = m.newBest;
+    $app.innerHTML = `<div class="max-w-2xl mx-auto">
+      <div class="mb-4">${back}</div>
+      <div class="text-center rounded-2xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-8 sm:p-10">
+        <p class="opacity-60">All matched!</p>
+        <p class="text-6xl font-bold my-2 text-brand dark:text-brand-light tabular-nums">${fmtSec(m.time)}<span class="text-3xl"> s</span></p>
+        ${m.perfect ? '<p class="text-lg font-bold text-amber-500">Perfect game! No mistakes, under 10 seconds.</p>' : ''}
+        <p class="text-lg font-medium">${isBest ? 'New best time!' : 'Best time: ' + fmtSec(best) + ' s'}</p>
+        ${m.penalty ? `<p class="text-sm opacity-60 mt-1">Includes ${fmtSec(m.penalty)} s of penalties for wrong pairs.</p>` : ''}
+        <div class="flex flex-wrap justify-center gap-3 mt-6">
+          <button id="magain" class="${btnPrimary}">Play again</button>
+          <button id="mstudy" class="${btnGhost}">Study deck</button>
+        </div>
+      </div></div>`;
+    document.getElementById('magain').onclick = playMatch;
+    document.getElementById('mstudy').onclick = () => { studyDeck = m.deck; idx = 0; go('study'); };
+    document.getElementById('magain').focus();
+    return bindBack();
+  }
+
+  // Playing
+  const size = t => t.length <= 30 ? 'text-lg sm:text-2xl' : t.length <= 90 ? 'text-base sm:text-xl' : 'text-sm sm:text-lg';
+  $app.innerHTML = `<div class="max-w-5xl mx-auto pb-24">
+    <div class="sticky top-16 z-[5] -mx-4 px-4 py-3 mb-4 grid grid-cols-3 items-center bg-[#f2f5fa]/90 dark:bg-[#0d121b]/90 backdrop-blur">
+      <div>${back}</div>
+      <div class="relative text-center">
+        <span id="mtimer" class="text-2xl font-bold tabular-nums" aria-label="Seconds elapsed">${fmtSec(performance.now() - m.startedAt + m.penalty)}</span>
+        <span id="mpen-slot"></span>
+      </div>
+      <div></div>
+    </div>
+    <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
+      ${m.tiles.map((t, k) => `<button data-tile="${k}" class=""><span class="line-clamp-5 break-words">${esc(t.text)}</span></button>`).join('')}
+    </div>
+    <div id="mfull" role="status" aria-live="polite" class="fixed inset-x-0 bottom-0 z-20 px-4 py-4 bg-white/95 dark:bg-[#161d2b]/95 backdrop-blur border-t border-black/10 dark:border-white/10 shadow-[0_-8px_24px_-12px_rgb(0_0_0/.25)] transition-all duration-200 translate-y-full opacity-0 pointer-events-none">
+      <p id="mfull-t" class="max-w-4xl mx-auto text-center text-base sm:text-lg break-words"></p>
+    </div>
+  </div>`;
+  const el = k => $app.querySelector(`[data-tile="${k}"]`);
+  /* Full-text bar: hovering (or keyboard-focusing) a tile whose text is cut off
+     shows the whole text in a bar at the bottom of the screen */
+  const full = document.getElementById('mfull'), fullT = document.getElementById('mfull-t');
+  const showFull = b => {
+    const sp = b.querySelector('span'), t = m.tiles[+b.dataset.tile];
+    if (t.gone || sp.scrollHeight <= sp.clientHeight + 1) return hideFull();   // text fits: nothing to show
+    fullT.textContent = t.text;
+    full.classList.remove('translate-y-full', 'opacity-0');
+  };
+  const hideFull = () => full.classList.add('translate-y-full', 'opacity-0');
+  $app.querySelectorAll('[data-tile]').forEach(b => {
+    b.addEventListener('mouseenter', () => showFull(b)); b.addEventListener('mouseleave', hideFull);
+    b.addEventListener('focus', () => showFull(b)); b.addEventListener('blur', hideFull);
+  });
+  const paint = k => {
+    const t = m.tiles[k], b = el(k);
+    let state = 'border-black/10 dark:border-white/10 bg-white dark:bg-[#161d2b] hover:border-brand/60 dark:hover:border-brand-light/60 hover:-translate-y-0.5';
+    if (t.state === 'right') state = 'border-emerald-500 bg-emerald-500/15';
+    else if (t.state === 'wrong') state = 'border-red-500 bg-red-500/10';
+    else if (m.sel === k) state = 'border-brand dark:border-brand-light bg-brand/10 dark:bg-brand-light/10 ring-2 ring-brand/30 dark:ring-brand-light/30';
+    b.className = 'mtile h-32 sm:h-44 lg:h-52 rounded-2xl border-2 shadow-sm p-3 sm:p-5 flex items-center justify-center text-center leading-snug transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light '
+      + size(t.text) + ' ' + state + (t.state === 'wrong' ? ' shake' : '') + (t.gone ? ' gone' : '');
+    b.setAttribute('aria-pressed', String(m.sel === k));
+    if (t.gone) { b.disabled = true; b.setAttribute('aria-hidden', 'true'); }
+  };
+  m.tiles.forEach((t, k) => paint(k));
+
+  const showPenalty = () => {
+    const slot = document.getElementById('mpen-slot');
+    if (!slot) return;
+    slot.innerHTML = `<span class="mpen absolute left-1/2 top-full text-sm font-bold text-red-600 dark:text-red-400 pointer-events-none">+${fmtSec(MATCH_PENALTY)} s</span>`;
+  };
+  const finish = () => {
+    m.time = performance.now() - m.startedAt + m.penalty;
+    clearInterval(m.timerId);
+    const all = matchBest(), prev = all[m.deck.id];
+    m.newBest = !prev || m.time < prev;
+    m.perfect = m.penalty === 0 && m.time < 10000;   // easter egg: no mistakes, under 10 s
+    if (m.newBest) { all[m.deck.id] = Math.round(m.time); try { localStorage.setItem(MBKEY, JSON.stringify(all)); } catch (e) {} }
+    const tEl = document.getElementById('mtimer'); if (tEl) tEl.textContent = fmtSec(m.time);   // freeze the clock
+    m.stage = 'finishing';
+    setTimeout(() => { if (match === m && view === 'match') { m.stage = 'done'; render(); if (m.perfect) cardConfetti(); } }, 500);
+  };
+  $app.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => {
+    if (m.stage !== 'play') return;
+    const k = +b.dataset.tile, t = m.tiles[k];
+    if (t.gone || t.state === 'right') return;
+    if (t.state === 'wrong') t.state = null;
+    if (m.sel === null) { m.sel = k; return paint(k); }
+    if (m.sel === k) { m.sel = null; return paint(k); }               // click again to deselect
+    const a = m.sel, ta = m.tiles[a];
+    m.sel = null;
+    if (ta.pair === t.pair && ta.side !== t.side) {                   // right pair: flash green, then fade out
+      ta.state = t.state = 'right'; paint(a); paint(k);
+      setTimeout(() => { ta.gone = t.gone = true; if (el(a)) { paint(a); paint(k); hideFull(); } }, 220);
+      if (--m.left === 0) finish();
+    } else {                                                          // wrong pair: shake, red, +1 s
+      ta.state = t.state = 'wrong'; paint(a); paint(k);
+      m.penalty += MATCH_PENALTY; showPenalty();
+      const te = document.getElementById('mtimer'); if (te) te.textContent = fmtSec(performance.now() - m.startedAt + m.penalty);
+      setTimeout(() => { [a, k].forEach(i => { if (m.tiles[i].state === 'wrong') { m.tiles[i].state = null; if (el(i)) paint(i); } }); }, 600);
+    }
+  });
+  bindBack();
+}
+
+/* ---------- Easter eggs ----------
+   1. Star the same card 10 times in a row (study or quiz): the star bursts
+      into a shower of mini stars.
+   2. Konami code (↑ ↑ ↓ ↓ ← → ← → B A) on the deck list: every deck and folder
+      card does a 3D flip, in a wave across the grid, on the study card's curve.
+   3. Perfect Match game (no wrong pairs, under 10 seconds): confetti made of
+      tiny flashcards falls from the top of the screen.
+   All effects are temporary elements on top of the page, removed when done. */
+const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z';
+
+// The 10 clicks must be quick and unbroken: a pause longer than STAR_GAP,
+// flipping the card, or moving to another card starts the count again.
+const STAR_GAP = 600;   // max milliseconds between two clicks
+let starRun = { key: null, n: 0, at: 0 };
+const resetStarRun = () => { starRun = { key: null, n: 0, at: 0 }; };
+function countStar(c, rect) {                 // call on every star click, with where the star is
+  const k = cardKey(c), now = performance.now();
+  const keepGoing = starRun.key === k && now - starRun.at <= STAR_GAP;
+  starRun = { key: k, n: keepGoing ? starRun.n + 1 : 1, at: now };
+  if (starRun.n >= 10) { resetStarRun(); starBurst(rect); }
+}
+function starBurst(r) {
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement('span'), size = 8 + Math.random() * 12;
+    s.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:${size}px;height:${size}px;color:${Math.random() < .75 ? '#fbbf24' : '#fde68a'};pointer-events:none;z-index:80`;
+    s.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="${STAR_PATH}"/></svg>`;
+    document.body.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110;
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d - 30, spin = (Math.random() - .5) * 540;
+    s.animate([
+      { transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${spin / 2}deg)`, opacity: 1, offset: .45 },
+      { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 140}px)) scale(.7) rotate(${spin}deg)`, opacity: 0 }
+    ], { duration: 1100 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => s.remove();
+  }
+}
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiAt = 0;
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  konamiAt = k === KONAMI[konamiAt] ? konamiAt + 1 : k === 'ArrowUp' ? (konamiAt === 2 ? 2 : 1) : 0;
+  if (konamiAt === KONAMI.length) { konamiAt = 0; if (view === 'dashboard') flipWave(); }
+});
+function flipWave() {
+  const els = [...$app.querySelectorAll('article, [data-open]')];
+  if (!els.length) return;
+  // One card at a time, in reading order (left to right, row by row). Each card
+  // starts when the one before it is half turned (180°). With this curve the
+  // half-turn is reached at 42.38% of the spin's time, so that's the stagger.
+  const FLIP_MS = 1400, HALF = 0.4238, EASE = 'cubic-bezier(.45,0,.4,1.12)';
+  els.forEach((el, i) => {
+    el.animate([
+      { transform: 'perspective(1200px) rotateY(0deg) translateY(0) scale(1)' },
+      { transform: 'perspective(1200px) rotateY(180deg) translateY(-6px) scale(1.035)', offset: .5 },
+      { transform: 'perspective(1200px) rotateY(360deg) translateY(0) scale(1)' }
+    ], { duration: FLIP_MS, delay: i * FLIP_MS * HALF, easing: EASE });
+  });
+}
+
+function cardConfetti() {
+  const colors = ['#1d4ed8', '#60a5fa', '#fbbf24', '#10b981', '#f472b6', '#a78bfa'];
+  for (let i = 0; i < 70; i++) {
+    const el = document.createElement('div'), w = 16 + Math.random() * 12, c = colors[i % colors.length];
+    // a tiny flashcard: white card, coloured top edge, two grey "text" lines
+    el.style.cssText = `position:fixed;top:-40px;left:${Math.random() * 100}vw;width:${w}px;height:${w * .68}px;border-radius:3px;` +
+      `background:#fff linear-gradient(#cbd5e1,#cbd5e1) 50% 45%/62% 2px no-repeat;border:1.5px solid ${c};border-top-width:4px;` +
+      `box-shadow:0 2px 5px rgb(0 0 0/.18);pointer-events:none;z-index:80`;
+    document.body.appendChild(el);
+    const drift = (Math.random() - .5) * 240, rot = (Math.random() - .5) * 720, flip = 180 + Math.random() * 540;
+    el.animate([
+      { transform: 'translate(0,0) rotate(0deg) rotateX(0deg)' },
+      { transform: `translate(${drift}px, ${innerHeight + 80}px) rotate(${rot}deg) rotateX(${flip}deg)` }
+    ], { duration: 2600 + Math.random() * 2200, delay: Math.random() * 1000, easing: 'cubic-bezier(.3,.3,.6,1)', fill: 'backwards' })
+      .onfinish = () => el.remove();
+  }
+}
+
 /* Keyboard shortcuts (only active in study mode) */
 document.addEventListener('keydown', e => {
   if (view === 'quiz' && quiz.stage === 'q' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
     const k = parseInt(e.key, 10);                       // keys 1-4 pick an answer
     if (k >= 1 && k <= 4) document.querySelector(`[data-opt="${k - 1}"]`)?.click();
     else if (e.key === 'Enter' && !e.target.closest('button')) document.getElementById('qnext')?.click();
+    else if ((e.key === 'i' || e.key === 'I') && !e.metaKey && !e.ctrlKey && !e.altKey) document.getElementById('qimg')?.click();
     return;
   }
   if (view === 'listen' && lst && lst.stage === 'play' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
@@ -1641,6 +2186,7 @@ document.addEventListener('keydown', e => {
   if (view !== 'study' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   if (e.key === 'ArrowRight') document.getElementById('next').click();
   else if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  else if ((e.key === 'i' || e.key === 'I') && !e.metaKey && !e.ctrlKey && !e.altKey) document.getElementById('imgtoggle')?.click();
   else if (e.key === 's' || e.key === 'S') { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.querySelector('[data-star]').click(); }
   else if (e.key === ' ' || e.key === 'Enter') {
     if (document.activeElement.tagName === 'BUTTON') return;   // let focused buttons (Listen, Autoplay...) work
@@ -1660,8 +2206,13 @@ document.getElementById('theme').onclick = () => {
 // stop "Clear browsing data" from deleting it; use Back up for that.
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
-render();
-if (getSync()) syncNow();                 // pull + push on page load
+// Load the stored card images first, then draw the page and sync
+IDB.all().then(rows => rows.forEach(([k, v]) => { if (isImgData(v)) images.set(k, v); }))
+  .catch(() => {})
+  .finally(() => {
+    render();
+    if (getSync()) syncNow();             // pull + push on page load
+  });
 document.addEventListener('visibilitychange', () => {   // and when you come back to the tab
   const c = getSync();
   if (document.visibilityState === 'visible' && c && Date.now() - (c.last || 0) > 30000) syncNow();
