@@ -87,7 +87,13 @@
   @keyframes mpen { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -18px); } }
   .mpen { animation: mpen .9s ease-out forwards; }
 
+  /* Minesweeper: hidden tiles lift on hover and squash when pressed */
+  .mscell { transition: transform .15s ease, background-color .2s ease, box-shadow .15s ease; }
+  .mscell.mshid:hover { transform: translateY(-1px) scale(1.08); box-shadow: 0 5px 12px -5px rgb(0 0 0 / .4); position: relative; z-index: 1; }
+  .mscell.mshid:active { transform: scale(.88); }
+
   @media (prefers-reduced-motion: reduce) {
+    .mscell.mshid:hover, .mscell.mshid:active { transform: none; }
     .mtile.shake, .mpen { animation: none; }
     .card { transition: none; } .lift.lifting, .slide-next, .slide-prev, .star-btn.pop svg { animation: none; }
     .star-btn.pop::after { display: none; }
@@ -375,22 +381,50 @@ async function pushImages(cfg) {
   }
 }
 
+/* Download images this device is missing.
+   1. Through the GitHub API with your token: the dependable route, and the one
+      phones need (the API always allows requests from web pages).
+   2. Any still missing (e.g. a gist with over 300 files, which the API doesn't
+      list) are tried through the gist's raw file links.
+   If the same images keep failing (never uploaded, or deleted on the device that
+   added them), the attempt is repeated at most every 10 minutes, not every sync. */
+let pullTry = { sig: '', at: 0 };
 async function pullImages(cfg) {
-  if (!cfg.imgGist || !cfg.owner || !/^[A-Za-z0-9-]+$/.test(cfg.owner)) return 0;
-  const missing = [...usedImageIds()].filter(id => !images.has(id));
-  const done = loadUp(cfg.imgGist);
+  if (!cfg.imgGist) return { got: 0, left: 0 };
+  const missing = new Set([...usedImageIds()].filter(id => !images.has(id)));
+  if (!missing.size) return { got: 0, left: 0 };
+  const sig = [...missing].sort().join(',');
+  if (pullTry.sig === sig && Date.now() - pullTry.at < 600000) return { got: 0, left: missing.size };
+  pullTry = { sig, at: Date.now() };
+  const done = loadUp(cfg.imgGist), total = missing.size;
   let got = 0;
-  for (const id of missing) {
-    setMsg(`Downloading images… ${got} of ${missing.length}`);
-    try {
-      const res = await fetch(`https://gist.githubusercontent.com/${cfg.owner}/${cfg.imgGist}/raw/img_${id}.txt`, { cache: 'no-store' });
-      if (!res.ok) continue;                               // not uploaded yet: try again next sync
-      const t = (await res.text()).trim();
-      if (isImgData(t)) { saveImage(id, t); done.add(id); got++; }
-    } catch (e) {}
+  const take = (id, text) => {
+    const t = String(text || '').trim();
+    if (missing.has(id) && isImgData(t)) { saveImage(id, t); done.add(id); missing.delete(id); got++; }
+  };
+  setMsg(`Downloading ${total} image${total === 1 ? '' : 's'}…`);
+  try {
+    const g = await gh('/gists/' + cfg.imgGist);
+    if (g.owner && g.owner.login) cfg.owner = g.owner.login;
+    for (const [name, f] of Object.entries(g.files || {})) {
+      const m = name.match(/^img_([a-z0-9]+)\.txt$/i);
+      if (!m || !missing.has(m[1])) continue;
+      if (!f.truncated) take(m[1], f.content);
+      else { try { take(m[1], await (await fetch(f.raw_url)).text()); } catch (e) {} }
+    }
+  } catch (e) { console.warn('Image download through the API failed:', e); }
+  if (missing.size && cfg.owner && /^[A-Za-z0-9-]+$/.test(cfg.owner)) {
+    for (const id of [...missing]) {
+      setMsg(`Downloading images… ${got} of ${total}`);
+      try {
+        const res = await fetch(`https://gist.githubusercontent.com/${cfg.owner}/${cfg.imgGist}/raw/img_${id}.txt`, { cache: 'no-store' });
+        if (res.ok) take(id, await res.text());
+      } catch (e) {}
+    }
   }
   saveUp(cfg.imgGist, done);
-  return got;
+  if (!missing.size) pullTry = { sig: '', at: 0 };
+  return { got, left: missing.size };
 }
 
 // Rebuild records from known fields only, so a bad file can't inject junk
@@ -442,9 +476,10 @@ async function syncNow() {
         cfg.gistId = g.id; if (g.owner && g.owner.login) cfg.owner = g.owner.login;
       }
     }
-    await pullImages(cfg);                    // fetch images other devices added
+    const pulled = await pullImages(cfg);     // fetch images other devices added
     cfg.last = Date.now(); setSync(cfg);
-    setMsg('Synced at ' + new Date(cfg.last).toLocaleTimeString());
+    setMsg('Synced at ' + new Date(cfg.last).toLocaleTimeString() + (pulled.left
+      ? ` · ${pulled.left} image${pulled.left === 1 ? ' is' : 's are'} not on GitHub yet. Sync the device that added ${pulled.left === 1 ? 'it' : 'them'}.` : ''));
     const gi = document.getElementById('sync-gist'); if (gi) gi.value = cfg.gistId;
     if (view === 'dashboard' || (view === 'quiz' && quiz && quiz.stage === 'setup')) render();   // (the mixed-deck picker is also left alone)   // never re-render while editing or mid-quiz
   } catch (e) { setMsg(e.message || 'Sync failed'); }
@@ -487,6 +522,7 @@ function openSync() {
     const gistId = $('#sync-gist').value.trim().split('/').pop();   // also accepts a full gist URL
     setSync({ ...(getSync() || {}), token, gistId, last: cfg.last });   // keep the image-gist details
     cfg.token = token;
+    pullTry = { sig: '', at: 0 };   // a manual sync always retries missing images
     syncNow();
   };
   const off = $('#sy-off');
@@ -495,9 +531,10 @@ function openSync() {
 
 /* ---------- Router ---------- */
 function render() {
+  if (view !== 'games' && ms) msLeave();          // leaving Minesweeper ends the game
   if (view !== 'study' && view !== 'listen') stopSpeech();
   if (view !== 'listen') stopListen();
-  ({ dashboard: renderDashboard, editor: renderEditor, study: renderStudy, quiz: renderQuiz, listen: renderListen, match: renderMatch })[view]();
+  ({ dashboard: renderDashboard, editor: renderEditor, study: renderStudy, quiz: renderQuiz, listen: renderListen, match: renderMatch, games: renderGames })[view]();
   window.scrollTo(0, 0);
 }
 function go(v) { view = v; render(); }
@@ -647,6 +684,7 @@ function renderDashboard() {
       <p class="opacity-60 mt-1">${folder ? deckList.length + ' deck' + (deckList.length === 1 ? '' : 's') + ' in this folder' : 'Saved on this device'}</p></div>
       <div class="flex gap-2 flex-wrap">
         ${folder ? '' : `<button data-newfolder class="${btnGhost}">${icon.folder.replace('w-6 h-6', 'w-5 h-5')} New folder</button>`}
+        ${deckList.length ? `<button data-games class="${btnGhost}">${icon.games} Games</button>` : ''}
         ${folder && deckList.length && canSpeak ? `<button data-listen class="${btnGhost}">${icon.speaker} Read aloud</button>` : ''}
         ${folder && deckList.length ? `<button data-mixquiz class="${btnGhost}">${icon.play} Mixed quiz</button>` : ''}
         <button data-new class="${btnPrimary}">${icon.plus} Create new deck</button>
@@ -713,6 +751,7 @@ function renderDashboard() {
   });
   q('[data-quiz]').forEach(b => b.onclick = () => startQuiz(decks.find(d => d.id === b.dataset.quiz)));
   q('[data-match]').forEach(b => b.onclick = () => startMatch(decks.find(d => d.id === b.dataset.match)));
+  q('[data-games]').forEach(b => b.onclick = () => startGames(currentFolder));
   q('[data-mixquiz]').forEach(b => b.onclick = () => startMixPick(currentFolder));
   q('[data-listen]').forEach(b => b.onclick = () => startListen(currentFolder));
   q('[data-export]').forEach(b => b.onclick = () => exportDeck(decks.find(d => d.id === b.dataset.export)));
@@ -1335,7 +1374,8 @@ let studyImg = (() => { try { return localStorage.getItem('deckly:studyimg') !==
 function renderStudy() {
   const total = studyDeck.cards.length;
   const hasImg = studyDeck.cards.some(c => c.image);
-  const cimg = `<img data-cimg alt="Card image" draggable="false" class="hidden shrink min-h-0 max-w-full max-h-[55%] object-contain rounded-xl mb-3 pointer-events-none">`;
+  const cimg = `<img data-cimg alt="Card image" draggable="false" class="hidden shrink min-h-0 max-w-full max-h-[55%] object-contain rounded-xl mb-3 pointer-events-none">` +
+    `<span data-cmiss class="hidden text-xs opacity-70 mb-3 px-3 py-1.5 rounded-lg bg-black/5 dark:bg-white/10">${icon.image.replace('w-5 h-5', 'w-4 h-4 inline -mt-0.5')} This card's image isn't on this device yet. Tap Sync at the top.</span>`;
   $app.innerHTML = `
     <div class="max-w-2xl mx-auto">
       <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
@@ -1421,6 +1461,8 @@ function renderStudy() {
   const paintImg = () => {                     // picture appears on both faces while images are on
     const c = studyDeck.cards[idx], src = studyImg && c.image ? imgSrc(c.image) : '';
     card.querySelectorAll('[data-cimg]').forEach(im => { im.classList.toggle('hidden', !src); if (src) im.src = src; else im.removeAttribute('src'); });
+    const missing = studyImg && c.image && !src;           // image belongs to the card but hasn't arrived
+    card.querySelectorAll('[data-cmiss]').forEach(n => n.classList.toggle('hidden', !missing));
     const t = $('imgtoggle');
     if (t) {
       t.innerHTML = icon.image + (studyImg ? ' Hide images' : ' Show images');
@@ -1989,7 +2031,7 @@ function renderMatch() {
       <div class="text-center rounded-2xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-8 sm:p-10">
         <p class="opacity-60">All matched!</p>
         <p class="text-6xl font-bold my-2 text-brand dark:text-brand-light tabular-nums">${fmtSec(m.time)}<span class="text-3xl"> s</span></p>
-        ${m.perfect ? '<p class="text-lg font-bold text-amber-500">Perfect game! No mistakes, under 10 seconds.</p>' : ''}
+        ${m.perfect ? '<p class="text-lg font-bold text-amber-500">Perfect game! No mistakes, under 20 seconds.</p>' : ''}
         <p class="text-lg font-medium">${isBest ? 'New best time!' : 'Best time: ' + fmtSec(best) + ' s'}</p>
         ${m.penalty ? `<p class="text-sm opacity-60 mt-1">Includes ${fmtSec(m.penalty)} s of penalties for wrong pairs.</p>` : ''}
         <div class="flex flex-wrap justify-center gap-3 mt-6">
@@ -2059,7 +2101,7 @@ function renderMatch() {
     clearInterval(m.timerId);
     const all = matchBest(), prev = all[m.deck.id];
     m.newBest = !prev || m.time < prev;
-    m.perfect = m.penalty === 0 && m.time < 10000;   // easter egg: no mistakes, under 10 s
+    m.perfect = m.penalty === 0 && m.time < 20000;   // easter egg: no mistakes, under 20 s
     if (m.newBest) { all[m.deck.id] = Math.round(m.time); try { localStorage.setItem(MBKEY, JSON.stringify(all)); } catch (e) {} }
     const tEl = document.getElementById('mtimer'); if (tEl) tEl.textContent = fmtSec(m.time);   // freeze the clock
     m.stage = 'finishing';
@@ -2088,13 +2130,847 @@ function renderMatch() {
   bindBack();
 }
 
+/* ---------- Games ----------
+   The Games button (on a page of decks) opens a picker: choose a game and the
+   decks to play with. Match runs on the chosen decks mixed together.
+
+   Minesweeper: a 12 x 12 board with 20 mines. Questions come from a question
+   bank built from the cards in the chosen decks (prompt = the side the user
+   shows first; 3 wrong options = answers from OTHER cards, never another
+   answer of a card with the same prompt, so there is only one right answer).
+   The bank is shuffled and each question is used once before any repeats.
+     Normal: flip freely. Flipping a mine asks up to 3 questions: a right
+       answer defuses it (it stays on the board, green, and counts as found);
+       3 wrong answers end the game. Win = every safe tile flipped and every
+       mine flagged or defused.
+     Hardcore: every flip asks a question first. Right: the tile flips
+       normally. Wrong on a safe tile: it flips as "?" (no number). A mine
+       asks 3 questions in all (the flip question is the 1st); each wrong
+       answer costs 1 of 3 hearts. 25 flags at most. The win is claimed with
+       the Check button once 20 mines are flagged/found: wrong flags cost a
+       heart (so moving one flag around to find the last mine isn't free).
+   Both: one random safe tile (an empty "0" one when possible) is flipped at
+   the start; flipped tiles can't be flipped again; flagged tiles can't be
+   flipped until unflagged; a 0 opens its neighbours (Hardcore: only after a
+   right answer). The question pop-up can't be closed; leaving ends the game.
+   Mouse: left click flips, right click flags. Touch: tap flips, press and
+   hold flags (without flipping, and without the phone's context menu). */
+const MS_N = 12, MS_MINES = 20, MS_FLAGS = 25, MS_HEARTS = 3, MS_HOLD = 450, GKEY = 'deckly:games';
+let games = null;     // picker: {folderId, picked, game, mode}
+let ms = null;        // minesweeper game state
+const gamePrefs = () => { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { return {}; } };
+const fmtMS = sec => pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+icon.games = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.6 7l-1 2.4a2.6 2.6 0 0 1-4.3.7L14.5 15h-5l-1.8 2.1a2.6 2.6 0 0 1-4.3-.7l-1-2.4A5 5 0 0 1 7 7z"/><path d="M7.5 10v3M6 11.5h3M15.5 11h.01M17.5 12.5h.01"/></svg>';
+
+// The decks a Games picker offers: the open folder's decks (or the loose decks at the top level)
+const gameDecks = fid => sortItems(userDecks().filter(d => (d.folderId || null) === fid), 'title', 'modified');
+function startGames(folderId) {
+  const p = gamePrefs(), list = gameDecks(folderId);
+  const keep = games && games.folderId === folderId ? games.picked.filter(id => list.some(d => d.id === id)) : null;
+  games = { folderId, picked: keep && keep.length ? keep : list.map(d => d.id), game: p.game === 'match' ? 'match' : 'mines', mode: p.mode === 'hard' ? 'hard' : 'normal',
+    src: p.src === 'bank' ? 'bank' : 'cards', bankIds: Array.isArray(p.bankIds) ? p.bankIds : p.bankId ? [p.bankId] : [] };
+  ms = null;
+  go('games');
+}
+
+// Question bank from a (mixed) deck: one question per card with a distinct prompt+answer
+function msBank(deck) {
+  const cards = deck.cards.filter(c => clean(frontOf(c)) && clean(backOf(c)));
+  const seen = new Set(), qs = [];
+  cards.forEach(c => {
+    const key = frontOf(c) + '\u0000' + backOf(c);
+    if (seen.has(key)) return; seen.add(key);
+    // answers that are also right for this prompt (same prompt on another card) are never offered as wrong
+    const alsoRight = new Set(cards.filter(o => frontOf(o) === frontOf(c)).map(backOf));
+    const wrongPool = [...new Set(cards.map(backOf))].filter(a => !alsoRight.has(a));
+    if (wrongPool.length) qs.push({ prompt: frontOf(c), answer: backOf(c), wrongPool, card: c });
+  });
+  return qs;
+}
+
+/* --- Uploaded question banks ---
+   Instead of the cards, Minesweeper can ask questions from a question bank
+   file the user uploads. Banks are kept on this device only (localStorage
+   QBKEY), as [{id, name, added, qs: [{q, a, w: [wrong answers]}]}].
+   Accepted files:
+     • Text, one question per block (blocks separated by a blank line): the
+       first line is the question, the next lines are the choices, and the
+       right one starts with * (with no *, the first choice is the right one).
+       Choice labels like "A)", "b.", "-" are removed.
+     • Tab-separated or .csv lines: question, right answer, wrong answers…
+     • JSON: a list of {question, answer, wrong: [...]} (also accepts
+       prompt/q, correct/a, options/choices, incorrect/distractors).
+   A question with no wrong answers borrows right answers of other questions. */
+const QBKEY = 'deckly:qbanks';
+const readText = file => new Promise((res, rej) => {
+  const rd = new FileReader();
+  rd.onload = () => res(rd.result); rd.onerror = () => rej(rd.error); rd.readAsText(file);
+});
+const loadQBanks = () => { try { const v = JSON.parse(localStorage.getItem(QBKEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const saveQBanks = list => { try { localStorage.setItem(QBKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+function csvRows(text) {                              // small CSV reader (quotes, "" escapes, commas/newlines in quotes)
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"' && !f) q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  row.push(f); rows.push(row);
+  return rows;
+}
+function parseQBank(text, name) {
+  text = String(text).replace(/^﻿/, '');
+  const fromRow = r => { const c = r.map(x => clean(x)).filter(Boolean); return c.length >= 2 ? { q: c[0], a: c[1], w: c.slice(2) } : null; };
+  let qs = [];
+  const t = text.trim();
+  if (/^[\[{]/.test(t)) {
+    let data; try { data = JSON.parse(t); } catch (e) { throw new Error('That file looks like JSON but could not be read.'); }
+    const list = Array.isArray(data) ? data : data && Array.isArray(data.questions) ? data.questions : [];
+    qs = list.map(x => {
+      if (!x || typeof x !== 'object') return null;
+      const q = clean(x.question ?? x.prompt ?? x.q ?? ''), opts = x.options ?? x.choices;
+      let a = x.answer ?? x.correct ?? x.a;
+      if (typeof a === 'number' && Array.isArray(opts)) a = opts[a];          // answer given as a position in the options
+      a = clean(a ?? '');
+      let w = x.wrong ?? x.incorrect ?? x.distractors;
+      if (!Array.isArray(w)) w = Array.isArray(opts) ? opts.filter(o => clean(o) !== a) : [];
+      return q && a ? { q, a, w: w.map(clean).filter(Boolean) } : null;
+    });
+  } else if (/\.csv$/i.test(name || '')) qs = csvRows(t).map(fromRow);
+  else if (t.split(/\r?\n/).some(l => l.includes('\t'))) qs = t.split(/\r?\n/).map(l => fromRow(l.split('\t')));
+  else {
+    qs = t.split(/\r?\n\s*\r?\n/).map(block => {
+      const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return null;
+      const q = clean(lines[0].replace(/^(Q(uestion)?\s*\d*[.:)]|\d+[.)])\s*/i, ''));
+      const opts = lines.slice(1).map(l => {
+        const star = /^\*|\*$/.test(l) || /^(answer|correct)\s*:/i.test(l);
+        const txt = clean(l.replace(/^\*\s*|\s*\*$/g, '').replace(/^(answer|correct)\s*:\s*/i, '').replace(/^(\(?[A-Ha-h1-8][.)]|[-•])\s+/, ''));
+        return { txt, star };
+      }).filter(o => o.txt);
+      if (!q || !opts.length) return null;
+      const right = opts.find(o => o.star) || opts[0];
+      return { q, a: right.txt, w: opts.filter(o => o !== right && o.txt !== right.txt).map(o => o.txt) };
+    });
+  }
+  if (qs[0] && /^(question|prompt|q)$/i.test(qs[0].q) && /^(answer|correct|right answer|a)$/i.test(qs[0].a)) qs.shift();   // a header row
+  qs = qs.filter(Boolean).map(x => ({ q: x.q.slice(0, 2000), a: x.a.slice(0, 2000), w: [...new Set(x.w.filter(v => v !== x.a))].slice(0, 20).map(v => v.slice(0, 2000)) }));
+  if (!qs.length) throw new Error('No questions were found in that file. See “File format” for what it should look like.');
+  return qs;
+}
+// The chosen question sets combined into one bank (a question that is in several sets is kept once)
+function msMergeSets(ids) {
+  const seen = new Set(), qs = [];
+  loadQBanks().filter(b => ids.includes(b.id)).forEach(b => b.qs.forEach(x => {
+    const k = x.q + '\u0000' + x.a; if (!seen.has(k)) { seen.add(k); qs.push(x); }
+  }));
+  return { qs };
+}
+// Uploaded bank -> game questions (same shape as msBank)
+function msBankFromQB(bank) {
+  const qs = (bank && bank.qs) || [];
+  return qs.map(x => {
+    const alsoRight = new Set(qs.filter(o => o.q === x.q).map(o => o.a));
+    const pool = x.w.length ? x.w.filter(v => !alsoRight.has(v)) : [...new Set(qs.map(o => o.a))].filter(v => !alsoRight.has(v));
+    return pool.length ? { prompt: x.q, answer: x.a, wrongPool: pool } : null;
+  }).filter(Boolean);
+}
+
+function renderGames() {
+  if (ms && ms.stage !== 'pick') return renderMines();
+  const g = games;
+  if (!g) return go('dashboard');
+  const folder = folders.find(f => f.id === g.folderId), list = gameDecks(g.folderId), banks = loadQBanks();
+  g.bankIds = g.bankIds.filter(id => banks.some(b => b.id === id));
+  const bankQs = () => msBankFromQB(msMergeSets(g.bankIds));
+  g.picked = g.picked.filter(id => list.some(d => d.id === id));
+  const choice = (attr, val, cur, title, sub) => `<button ${attr}="${val}" aria-pressed="${cur === val}" class="text-left p-4 rounded-xl border-2 transition ${cur === val ? 'border-brand dark:border-brand-light bg-brand/10 dark:bg-brand-light/10' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#161d2b] hover:border-brand/60'}">
+      <span class="block font-bold">${title}</span><span class="block text-sm opacity-70 mt-1">${sub}</span></button>`;
+  $app.innerHTML = `<div class="max-w-2xl mx-auto">
+    <div class="sticky top-16 z-[5] -mx-4 px-4 py-2 mb-2 flex items-center justify-between gap-3 bg-[#f2f5fa]/90 dark:bg-[#0d121b]/90 backdrop-blur"><button data-gback class="${btnGhost} !py-2">${icon.left} Decks</button>
+      <button id="ggo-top" class="${btnPrimary} !py-2 disabled:opacity-40 disabled:pointer-events-none">${icon.play} Start</button></div>
+    <h1 class="text-3xl font-bold tracking-tight break-words">Games${folder ? ': ' + esc(folder.name) : ''}</h1>
+    <p class="opacity-60 mt-1 mb-5">Pick a game and the decks to play with.</p>
+    <p class="font-medium mb-2">Game</p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      ${choice('data-game', 'mines', g.game, '💣 Minesweeper', 'Clear the board. Hitting a mine means answering questions from your cards.')}
+      ${choice('data-game', 'match', g.game, '🧩 Match', 'Match terms with definitions as fast as you can.')}
+    </div>
+    ${g.game === 'mines' ? `<p class="font-medium mt-6 mb-2">Mode</p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      ${choice('data-gmode', 'normal', g.mode, 'Normal', `${MS_N}×${MS_N} board, ${MS_MINES} mines. Flip a mine and you get 3 tries at a question to defuse it. Flag every mine and flip every safe tile to win.`)}
+      ${choice('data-gmode', 'hard', g.mode, 'Hardcore', `Answer a question for every flip (wrong = the tile shows “?”). A mine takes 3 questions and each wrong answer costs a heart (${MS_HEARTS} hearts). ${MS_FLAGS} flags. Flag all ${MS_MINES} mines, then press Check.`)}
+    </div>
+    <p class="text-sm opacity-60 mt-3">Click to flip, right-click to flag. On a touchscreen, tap to flip and press and hold to flag.</p>
+    <p class="font-medium mt-6 mb-2">Questions from</p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      ${choice('data-gsrc', 'cards', g.src, 'My cards', `Multiple choice made from the cards in the decks below. Questions show the ${sideName(first).toLowerCase()} (change this in a quiz's settings).`)}
+      ${choice('data-gsrc', 'bank', g.src, 'A question bank', 'Your own multiple-choice questions, uploaded as files. Add as many sets as you like and pick which to use.')}
+    </div>
+    ${g.src === 'bank' ? `<div class="mt-3 space-y-2">
+      ${banks.length ? `<div class="flex flex-wrap items-center gap-2"><p class="text-sm font-medium mr-auto">Question sets to use</p>
+        <button id="gball" class="${btnGhost} !py-1.5">Select all</button><button id="gbnone" class="${btnGhost} !py-1.5">Clear</button></div>` : ''}
+      ${banks.map(b => `<div class="flex items-center gap-3 p-3 rounded-xl border-2 ${g.bankIds.includes(b.id) ? 'border-brand dark:border-brand-light' : 'border-black/10 dark:border-white/10'} bg-white dark:bg-[#161d2b]">
+        <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"><input type="checkbox" data-gbank="${b.id}" ${g.bankIds.includes(b.id) ? 'checked' : ''} class="w-5 h-5 accent-blue-700">
+        <span class="min-w-0"><span class="block font-medium truncate">${esc(b.name)}</span><span class="block text-sm opacity-60">${b.qs.length} question${b.qs.length === 1 ? '' : 's'} · added ${fmtDate(b.added)}</span></span></label>
+        <button data-gbren="${b.id}" aria-label="Rename question set" title="Rename" class="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">${icon.edit}</button>
+        <button data-gbdel="${b.id}" aria-label="Delete question set" class="p-2 rounded-lg hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 transition">${icon.trash}</button></div>`).join('')}
+      ${banks.length ? '' : '<p class="text-sm opacity-70">No question sets yet. Add one or more files of questions.</p>'}
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="gbup" class="${btnGhost} !py-2">${icon.upload} Add question sets</button>
+        <input type="file" id="gbfile" multiple accept=".txt,.csv,.tsv,.json,text/plain,text/csv,application/json" class="hidden">
+      </div>
+      <details class="text-sm rounded-xl bg-black/5 dark:bg-white/5 p-3"><summary class="cursor-pointer font-medium">File format</summary>
+        <p class="mt-2 opacity-80">Each file becomes one question set. A .txt file has one question per block and a blank line between questions. The first line is the question, then the choices. Put * in front of the right answer:</p>
+        <pre class="mt-2 p-2 rounded-lg bg-white dark:bg-[#161d2b] overflow-auto text-xs">What is the powerhouse of the cell?
+*Mitochondria
+Nucleus
+Ribosome
+Golgi body
+
+Which gas do plants take in?
+*Carbon dioxide
+Oxygen
+Nitrogen</pre>
+        <p class="mt-2 opacity-80">Also accepted: a spreadsheet saved as .csv (or tab-separated text) with the question, the right answer, then wrong answers in each row, or JSON like <code>[{"question": "…", "answer": "…", "wrong": ["…"]}]</code>. If a question has no wrong answers, the right answers of other questions are used. Question sets are saved on this device only (not synced).</p>
+      </details></div>` : ''}` : ''}
+    <div class="${g.game === 'mines' && g.src === 'bank' ? 'hidden' : ''}">
+    <div class="flex flex-wrap items-center gap-2 mt-6 mb-3">
+      <p class="font-medium mr-auto">Decks</p>
+      <button id="gall" class="${btnGhost} !py-1.5">Select all</button>
+      <button id="gnone" class="${btnGhost} !py-1.5">Clear</button>
+    </div>
+    <div class="space-y-2">${list.map(d => `<label class="flex items-center gap-3 p-4 rounded-xl border-2 border-black/10 dark:border-white/10 bg-white dark:bg-[#161d2b] cursor-pointer hover:border-brand dark:hover:border-brand-light transition">
+      <input type="checkbox" data-gdeck="${d.id}" ${g.picked.includes(d.id) ? 'checked' : ''} class="w-5 h-5 accent-blue-700">
+      <span class="min-w-0 flex-1"><span class="block font-medium truncate">${esc(d.title)}</span>
+      <span class="block text-sm opacity-60">${d.cards.length} card${d.cards.length === 1 ? '' : 's'}</span></span></label>`).join('')}</div></div>
+    <p id="ginfo" class="text-sm opacity-70 mt-4 min-h-[1.25rem]"></p>
+    <button id="ggo" class="${btnPrimary} mt-3 !px-8 !py-3 text-lg disabled:opacity-40 disabled:pointer-events-none">${icon.play} Start</button>
+  </div>`;
+  const savePrefs = () => { try { localStorage.setItem(GKEY, JSON.stringify({ game: g.game, mode: g.mode, src: g.src, bankIds: g.bankIds })); } catch (e) {} };
+  $app.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { g.game = b.dataset.game; savePrefs(); renderGames(); });
+  $app.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { g.mode = b.dataset.gmode; savePrefs(); renderGames(); });
+  $app.querySelectorAll('[data-gsrc]').forEach(b => b.onclick = () => { g.src = b.dataset.gsrc; savePrefs(); renderGames(); });
+  const setBanks = ids => { g.bankIds = ids; savePrefs(); renderGames(); };
+  $app.querySelectorAll('[data-gbank]').forEach(b => b.onchange = () => setBanks(b.checked ? [...g.bankIds, b.dataset.gbank] : g.bankIds.filter(id => id !== b.dataset.gbank)));
+  const gba = document.getElementById('gball'); if (gba) gba.onclick = () => setBanks(banks.map(b => b.id));
+  const gbn = document.getElementById('gbnone'); if (gbn) gbn.onclick = () => setBanks([]);
+  $app.querySelectorAll('[data-gbren]').forEach(b => b.onclick = async () => {
+    const bk = banks.find(x => x.id === b.dataset.gbren); if (!bk) return;
+    const name = ((await askText('Rename question set', bk.name, 'Save', 'Set name')) || '').trim().slice(0, 100);
+    if (!name || name === bk.name) return;
+    const all = loadQBanks(), it = all.find(x => x.id === bk.id); if (!it) return;
+    it.name = name;
+    if (!saveQBanks(all)) return notify("This browser's storage is full, so the new name couldn't be saved.");
+    renderGames();
+  });
+  $app.querySelectorAll('[data-gbdel]').forEach(b => b.onclick = async () => {
+    const bk = banks.find(x => x.id === b.dataset.gbdel);
+    if (!bk || !(await dialog({ title: 'Delete question set?', message: `“${bk.name}” will be removed from this device.`, ok: 'Delete', danger: true }))) return;
+    saveQBanks(loadQBanks().filter(x => x.id !== bk.id)); renderGames();
+  });
+  const gbf = document.getElementById('gbfile');
+  if (gbf) {
+    document.getElementById('gbup').onclick = () => gbf.click();
+    gbf.onchange = async () => {
+      const files = [...gbf.files]; gbf.value = '';
+      if (!files.length) return;
+      const added = [], problems = [];
+      for (const f of files) {
+        if (f.size > 2 * 1048576) { problems.push(`${f.name}: too big (over 2 MB)`); continue; }
+        try {
+          const qs = parseQBank(await readText(f), f.name);
+          added.push({ id: uid(), name: f.name.replace(/\.[^.]+$/, '') || 'Question set', added: Date.now(), qs });
+        } catch (e) { problems.push(`${f.name}: ${e.message}`); }
+      }
+      if (added.length) {
+        if (!saveQBanks([...loadQBanks(), ...added])) return notify("This browser's storage is full, so the question sets couldn't be saved.");
+        g.bankIds = [...g.bankIds, ...added.map(b => b.id)]; savePrefs();   // new sets are ticked straight away
+        const n = added.reduce((t, b) => t + b.qs.length, 0);
+        notify(`Added ${added.length === 1 ? '“' + added[0].name + '”' : added.length + ' question sets'}: ${n} question${n === 1 ? '' : 's'}.`);
+      }
+      if (problems.length) notify('Some files could not be added:\n\n' + problems.join('\n'));
+      renderGames();
+    };
+  }
+  const boxes = [...$app.querySelectorAll('[data-gdeck]')];
+  const check = () => {
+    const m = mixDeck(g.picked, g.folderId);
+    if (g.game === 'match') {
+      const n = matchCards(m).length;
+      return { ok: n >= 2, msg: n >= 2 ? `${n} cards can be matched.` : 'Match needs at least 2 cards with different terms and definitions.' };
+    }
+    const fromBank = g.src === 'bank', n = fromBank ? bankQs().length : msBank(m).length;
+    if (fromBank && !banks.length) return { ok: false, msg: 'Add a question set to play.' };
+    if (fromBank && !g.bankIds.length) return { ok: false, msg: 'Choose at least one question set.' };
+    return { ok: fromBank ? n >= 1 : n >= 2, msg: fromBank && !n ? 'These question sets have no usable questions.' : !fromBank && n < 2 ? 'Minesweeper needs at least 2 cards with different answers.'
+      : (fromBank ? `${g.bankIds.length} set${g.bankIds.length === 1 ? '' : 's'} · ` : '') + `${n} question${n === 1 ? '' : 's'} in the bank` + (n < 4 && !fromBank ? '. With fewer than 4 different answers some questions have fewer choices.' : n < 15 ? '. Questions will repeat once the bank runs out.' : '.') };
+  };
+  const update = () => {
+    g.picked = boxes.filter(b => b.checked).map(b => b.dataset.gdeck);
+    const c = check();
+    const noDecks = g.game === 'mines' && g.src === 'bank';
+    document.getElementById('ginfo').textContent = noDecks ? c.msg : g.picked.length ? `${g.picked.length} deck${g.picked.length === 1 ? '' : 's'} selected · ${c.msg}` : 'No decks selected yet.';
+    const off = (!noDecks && !g.picked.length) || !c.ok;
+    ['ggo', 'ggo-top'].forEach(id => { const el = document.getElementById(id); el.disabled = off; el.title = off ? c.msg : ''; });
+  };
+  boxes.forEach(b => b.onchange = update);
+  document.getElementById('gall').onclick = () => { boxes.forEach(b => b.checked = true); update(); };
+  document.getElementById('gnone').onclick = () => { boxes.forEach(b => b.checked = false); update(); };
+  document.getElementById('ggo-top').onclick = document.getElementById('ggo').onclick = () => {
+    if (!check().ok) return;
+    const m = mixDeck(g.picked, g.folderId);
+    if (g.game === 'match') return startMatch(m);
+    playMines(m, g.mode, g.src === 'bank' ? g.bankIds : null);
+  };
+  $app.querySelectorAll('[data-gback]').forEach(b => b.onclick = () => go('dashboard'));
+  update();
+}
+
+/* --- Minesweeper --- */
+const msNb = i => {                                   // indexes of the up-to-8 neighbours of tile i
+  const r = Math.floor(i / MS_N), c = i % MS_N, out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const rr = r + dr, cc = c + dc;
+    if (rr >= 0 && rr < MS_N && cc >= 0 && cc < MS_N) out.push(rr * MS_N + cc);
+  }
+  return out;
+};
+function playMines(deck, mode, bankIds = null) {
+  if (ms) clearInterval(ms.timerId);
+  const cells = Array.from({ length: MS_N * MS_N }, () => ({ mine: false, n: 0, open: false, flag: false, unknown: false, defused: false, boom: false }));
+  shuffleArr(cells.map((c, i) => i)).slice(0, MS_MINES).forEach(i => cells[i].mine = true);
+  cells.forEach((c, i) => c.n = msNb(i).filter(j => cells[j].mine).length);
+  const qbQs = bankIds && bankIds.length ? msBankFromQB(msMergeSets(bankIds)) : null;
+  const useQB = qbQs && qbQs.length > 0;            // (sets deleted since: fall back to the cards)
+  ms = { stage: 'play', mode, deck, bankIds: useQB ? bankIds : null, bank: useQB ? qbQs : msBank(deck), bag: [], lastQ: null, cells, hearts: MS_HEARTS, busy: false,
+    startedAt: Date.now(), endedAt: 0, msg: '', flagHint: false, timerId: 0 };
+  // Free start: a random safe tile, an empty (0) one when there is one, so the game opens with an area
+  const safe = cells.map((c, i) => i).filter(i => !cells[i].mine), zeros = safe.filter(i => !cells[i].n);
+  const pool = zeros.length ? zeros : safe;
+  const start = pool[Math.floor(Math.random() * pool.length)];
+  msOpen(start); ms.origin = start;
+  go('games');
+  const g = ms;
+  g.timerId = setInterval(() => {
+    if (view !== 'games' || ms !== g || g.stage !== 'play') return clearInterval(g.timerId);
+    const el = document.getElementById('mstime'); if (el) el.textContent = fmtMS(msElapsed(g));
+  }, 250);
+}
+const msElapsed = g => Math.floor(((g.endedAt || Date.now()) - g.startedAt) / 1000);
+// Flip tile i normally; an empty (0) tile also opens its neighbours (flags and flipped tiles are left alone)
+function msOpen(i) {
+  const cells = ms.cells, todo = [i];
+  while (todo.length) {
+    const k = todo.pop(), c = cells[k];
+    if (c.open || c.flag || c.mine) continue;
+    c.open = true;
+    if (!c.n) msNb(k).forEach(j => { if (!cells[j].open && !cells[j].flag) todo.push(j); });
+  }
+}
+// Next question: drawn from a shuffled bag; every question is used once before any repeats,
+// and a refilled bag never starts with the question just asked
+function msNextQ() {
+  const g = ms;
+  if (!g.bag.length) {
+    g.bag = shuffleArr(g.bank);
+    if (g.bag.length > 1 && g.bag[g.bag.length - 1] === g.lastQ) g.bag.unshift(g.bag.pop());
+  }
+  const q = g.bag.pop(); g.lastQ = q;
+  return { prompt: q.prompt, answer: q.answer, options: shuffleArr([q.answer, ...shuffleArr(q.wrongPool).slice(0, 3)]) };
+}
+/* Question pop-up. It cannot be closed: no close button, Esc and clicks
+   outside do nothing. After an answer it shows the right answer and what
+   happens next (from after(right) -> {note, more}), and waits for the
+   player to press Next question / OK (or Enter). Resolves true/false. */
+function msAsk({ title, sub, after = () => ({}) }) {
+  return new Promise(resolve => {
+    const q = msNextQ(), g = ms;
+    const wrap = document.createElement('div');
+    wrap.id = 'msq';
+    wrap.className = 'fixed inset-0 z-[60] bg-black/55 flex items-end sm:items-center justify-center sm:p-4';
+    wrap.innerHTML = `
+      <div role="dialog" aria-modal="true" aria-labelledby="msq-t" class="w-full sm:max-w-lg max-h-[92vh] overflow-auto rounded-t-2xl sm:rounded-2xl bg-[#f2f5fa] dark:bg-[#0d121b] border border-black/10 dark:border-white/10 p-5 shadow-2xl">
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="msq-t" class="text-lg font-bold">${esc(title)}</h2>
+          ${g.mode === 'hard' ? `<span class="shrink-0 text-lg" aria-label="${g.hearts} hearts left">${msHeartsHTML(g)}</span>` : ''}
+        </div>
+        ${sub ? `<p class="text-sm opacity-70 mt-1">${esc(sub)}</p>` : ''}
+        <div class="rounded-xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-4 mt-4">
+          <p class="text-xs opacity-50 mb-1">${g.bankIds ? 'Question' : sideName(first)}</p>
+          <p class="text-xl font-bold break-words">${esc(q.prompt)}</p>
+        </div>
+        <div class="space-y-2 mt-4">${q.options.map((o, k) => `<button data-msopt="${k}" class="w-full text-left px-4 py-3 rounded-xl border-2 border-black/15 dark:border-white/15 bg-white dark:bg-[#161d2b] hover:border-brand dark:hover:border-brand-light transition break-words"><span class="opacity-50 mr-2">${k + 1}</span>${esc(o)}</button>`).join('')}</div>
+        <p id="msq-r" class="font-medium mt-4 min-h-[1.5rem]" role="status"></p>
+        <div id="msq-n" class="hidden flex justify-end mt-3"><button id="msq-go" class="${btnPrimary}"></button></div>
+      </div>`;
+    document.body.appendChild(wrap);
+    const panel = wrap.firstElementChild, anim = msMotion();
+    if (anim) {                                       // the pop-up springs up, then its answers slide in one by one
+      wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      panel.animate([{ transform: 'translateY(40px) scale(.92)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.01)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(.3,1.2,.5,1)' });
+      wrap.querySelectorAll('[data-msopt]').forEach((b, j) => b.animate([{ transform: 'translateX(-18px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 300, delay: 160 + j * 70, easing: 'ease-out', fill: 'backwards' }));
+    }
+    let answered = false;
+    const pick = k => {
+      if (answered) return;                           // one answer only (no double clicks)
+      answered = true;
+      const right = q.options[k] === q.answer;
+      wrap.querySelectorAll('[data-msopt]').forEach((b, j) => {
+        b.disabled = true;
+        b.className = b.className.replace(/border-black\/15 dark:border-white\/15|hover:\S+/g, '') + (q.options[j] === q.answer ? ' border-emerald-500 bg-emerald-500/15' : j === k ? ' border-red-500 bg-red-500/15' : ' opacity-50');
+      });
+      if (anim) {
+        const chosen = wrap.querySelector(`[data-msopt="${k}"]`), good = [...wrap.querySelectorAll('[data-msopt]')].find((b, j) => q.options[j] === q.answer);
+        if (right) {                                  // right: the answer pops and sparkles
+          chosen.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+          const [x, y] = msCenter(chosen); msBurst(x, y, { n: 16, colors: ['#10b981', '#34d399', '#fde68a'], spread: 90, size: [4, 7] });
+        } else {                                      // wrong: the pick shakes, then the right answer pulses
+          msShake(chosen, 7);
+          if (good) good.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 rgb(16 185 129 / .6)' }, { transform: 'scale(1.03)', boxShadow: '0 0 0 8px rgb(16 185 129 / 0)' }, { transform: 'scale(1)' }],
+            { duration: 700, delay: 250, iterations: 2, easing: 'ease-out' });
+        }
+      }
+      const r = wrap.querySelector('#msq-r');
+      const out = after(right) || {};
+      r.textContent = (right ? 'Correct!' : 'Not quite. The right answer is highlighted.') + (out.note ? ' ' + out.note : '');
+      r.className += right ? ' text-emerald-600 dark:text-emerald-400' : ' text-red-600 dark:text-red-400';
+      const go = wrap.querySelector('#msq-go');
+      go.innerHTML = out.more ? `Next question ${icon.right}` : 'OK';
+      wrap.querySelector('#msq-n').classList.remove('hidden');
+      go.onclick = () => { if (closed) return; closed = true; done(); resolve(right); };
+      go.focus();
+    };
+    let closed = false;
+    const onKey = e => {                              // 1-4 answers; nothing else gets through (Esc can't close it)
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
+      if (answered) return;                          // after answering, Enter/Space press the focused Next/OK button
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= q.options.length) { e.preventDefault(); pick(n - 1); }
+    };
+    const done = () => {
+      document.removeEventListener('keydown', onKey, true);
+      if (!anim) return wrap.remove();
+      wrap.style.pointerEvents = 'none';             // fade away, so the board's own animation shows next
+      panel.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(20px) scale(.95)', opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+      wrap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => wrap.remove();
+    };
+    g.closeAsk = () => { if (!closed) { answered = closed = true; done(); resolve(null); } };   // only used when the game is left
+    document.addEventListener('keydown', onKey, true);
+    wrap.querySelectorAll('[data-msopt]').forEach(b => b.onclick = () => pick(+b.dataset.msopt));
+    wrap.addEventListener('contextmenu', e => e.preventDefault());
+    setTimeout(() => wrap.querySelector('[data-msopt]').focus());
+  });
+}
+const msHeartsHTML = g => '❤️'.repeat(g.hearts) + '🤍'.repeat(MS_HEARTS - g.hearts);
+const msFlags = g => g.cells.filter(c => c.flag).length;
+const msFound = g => g.cells.filter(c => c.mine && c.open).length;   // defused (Normal) or flipped (Hardcore) mines
+function msEnd(won) {
+  const g = ms;
+  g.stage = won ? 'won' : 'lost'; g.endedAt = Date.now(); g.target = null; g.msg = ''; clearInterval(g.timerId);
+  g.flawless = won && !g.hitMine && msElapsed(g) < 180;   // easter egg: no mine flipped, under 3 minutes
+  if (!won) g.cells.forEach(c => { if (c.mine && !c.open && !c.flag) c.show = true; });   // show where the mines were
+  if (won) g.cells.forEach(c => { if (c.mine && !c.open) c.flag = true; });
+  renderMines();
+}
+function msCheckWin() {                               // Normal: wins on its own when the board is solved
+  const g = ms;
+  if (g.stage !== 'play' || g.mode !== 'normal') return;
+  if (g.cells.every(c => c.mine ? (c.flag || c.open) : c.open)) msEnd(true);
+}
+function msLoseHeart() {
+  ms.hearts--;
+  if (ms.hearts <= 0) { msEnd(false); return true; }
+  return false;
+}
+async function msFlip(i) {
+  const g = ms, c = g.cells[i];
+  if (g.stage !== 'play' || g.busy || c.open) return;
+  if (c.flag) {                                       // flagged tiles can't be flipped until unflagged
+    if (!g.flagHint) { g.flagHint = true; notify('That tile is flagged. Unflag it first (right-click, or press and hold).'); }
+    return;
+  }
+  g.busy = true; g.target = i; g.origin = i; msPaint();
+  try {
+    if (g.mode === 'normal') {
+      if (!c.mine) { msOpen(i); return; }
+      c.boom = true; g.lastBoom = i; g.hitMine = true; msPaint();
+      for (let k = 1; k <= 3; k++) {
+        const ok = await msAsk({ title: '💣 You flipped a mine!', sub: `Question ${k} of 3. Answer correctly to defuse it.${k === 3 ? ' This is your last chance.' : ''}`,
+          after: right => right ? { note: 'The mine is defused.' } : k < 3 ? { note: `${3 - k} ${3 - k === 1 ? 'try' : 'tries'} left.`, more: true } : { note: 'That was your last chance. Game over.' } });
+        if (ok === null || ms !== g) return;           // game was left
+        if (ok) { c.open = true; c.defused = true; c.boom = false; return; }
+      }
+      msEnd(false);
+      return;
+    }
+    // Hardcore: every flip needs a question first
+    const ok = await msAsk({ title: 'Answer to flip this tile', sub: 'Wrong answer: a safe tile flips as “?” and a mine still goes off.',
+      after: right => !c.mine ? { note: right ? 'The tile flips.' : 'The tile flips as “?”.' }
+        : !right && g.hearts <= 1 ? { note: 'It was a mine, and you lost your last heart. Game over.' }
+        : { note: (right ? 'But it was a mine! ' : 'It was a mine! You lose a heart. ') + '2 more questions.', more: true } });
+    if (ok === null || ms !== g) return;
+    if (!c.mine) {
+      if (ok) msOpen(i); else { c.open = true; c.unknown = true; }
+      return;
+    }
+    c.boom = true; g.lastBoom = i; g.hitMine = true; msPaint();
+    if (!ok && msLoseHeart()) return;
+    for (let k = 2; k <= 3; k++) {
+      const ok2 = await msAsk({ title: '💣 It was a mine!', sub: `Question ${k} of 3. Each wrong answer costs a heart.`,
+        after: right => !right && g.hearts <= 1 ? { note: 'You lost your last heart. Game over.' }
+          : { note: (right ? '' : 'You lose a heart. ') + (k < 3 ? '1 more question.' : 'The mine is flipped and counts as found.'), more: k < 3 } });
+      if (ok2 === null || ms !== g) return;
+      if (!ok2 && msLoseHeart()) return;
+    }
+    c.open = true; c.boom = false;                     // the mine is now flipped and counts as found
+  } finally {
+    if (ms === g) {
+      g.busy = false; g.target = null;
+      if (g.stage === 'play') { msCheckWin(); if (g.stage === 'play') msPaint(); }
+    }
+  }
+}
+function msFlag(i) {
+  const g = ms, c = g.cells[i];
+  if (g.stage !== 'play' || g.busy || c.open) return;
+  if (!c.flag && g.mode === 'hard' && msFlags(g) >= MS_FLAGS) { notify(`All ${MS_FLAGS} flags are used. Remove a flag to place another one.`); return; }
+  c.flag = !c.flag; g.msg = '';
+  if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+  msCheckWin();
+  if (g.stage === 'play') msPaint();
+}
+// Hardcore win: claimed with Check once 20 mines are flagged/flipped. Any wrong flag costs a heart.
+function msCheck() {
+  const g = ms;
+  if (g.stage !== 'play' || g.busy || g.mode !== 'hard' || msFlags(g) + msFound(g) !== MS_MINES) return;
+  const wrong = g.cells.some(c => c.flag && !c.mine);
+  if (!wrong) return msEnd(true);
+  if (msLoseHeart()) return;
+  g.msg = `At least one flag is on a safe tile. You lost a heart.`;
+  msPaint();
+}
+function msLeave() {
+  const g = ms;
+  if (g) { clearInterval(g.timerId); if (g.closeAsk) g.closeAsk(); }
+  ms = null;
+}
+
+const MS_NUM = ['', 'text-blue-600 dark:text-blue-400', 'text-green-700 dark:text-green-400', 'text-red-600 dark:text-red-400', 'text-indigo-700 dark:text-indigo-300',
+  'text-rose-800 dark:text-rose-300', 'text-teal-700 dark:text-teal-300', 'text-black dark:text-white', 'text-gray-500'];
+function msCellView(g, c) {
+  const over = g.stage !== 'play';
+  if (c.open && c.mine) return { t: c.defused ? '💣' : '💥', cls: c.defused ? 'bg-emerald-500/25' : 'bg-amber-500/25', label: c.defused ? 'defused mine' : 'flipped mine' };
+  if (c.open && c.unknown) return { t: '?', cls: 'bg-black/5 dark:bg-white/5 text-amber-600 dark:text-amber-400', label: 'flipped, number hidden' };
+  if (c.open) return { t: c.n || '', cls: 'bg-black/5 dark:bg-white/5 ' + MS_NUM[c.n], label: c.n ? c.n + ' mines nearby' : 'empty' };
+  if (c.boom) return { t: '💣', cls: 'bg-red-500/30 animate-pulse', label: 'mine' };
+  if (c.flag && over && g.stage === 'lost' && !c.mine) return { t: '❌', cls: 'bg-white dark:bg-[#25324a]', label: 'wrong flag' };
+  if (c.flag) return { t: '🚩', cls: 'bg-white dark:bg-[#25324a] shadow-sm' + (over ? '' : ' mshid'), label: 'flagged' };
+  if (c.show) return { t: '💣', cls: 'bg-red-500/15', label: 'mine' };
+  return { t: '', cls: 'bg-white dark:bg-[#25324a] shadow-sm ' + (over ? '' : 'mshid hover:bg-brand/15 dark:hover:bg-brand-light/20'), label: 'hidden' };
+}
+// Update the board and counters in place (no full re-render, so a press in progress isn't lost)
+function msPaint() {
+  const g = ms, board = document.getElementById('msboard');
+  if (!g || !board) return;
+  g.cells.forEach((c, i) => {
+    const b = board.children[i], v = msCellView(g, c);
+    const cls = 'mscell aspect-square flex items-center justify-center rounded-[3px] sm:rounded-md font-bold leading-none select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-light ' + v.cls + (g.target === i ? ' ring-2 ring-brand dark:ring-brand-light' : '');
+    if (b.className !== cls) b.className = cls;
+    if (b.textContent !== String(v.t)) b.textContent = v.t;
+    b.setAttribute('aria-label', `Row ${Math.floor(i / MS_N) + 1}, column ${i % MS_N + 1}: ${v.label}`);
+  });
+  const left = document.getElementById('msleft');
+  if (left) left.textContent = g.mode === 'hard' ? `🚩 ${msFlags(g)}/${MS_FLAGS}` : `💣 ${MS_MINES - msFlags(g) - msFound(g)}`;
+  const h = document.getElementById('mshearts'); if (h) h.textContent = msHeartsHTML(g);
+  const ck = document.getElementById('mscheck');
+  if (ck) {
+    const n = msFlags(g) + msFound(g);
+    ck.disabled = n !== MS_MINES || g.busy;
+    ck.title = n === MS_MINES ? 'Check your flags. A wrong flag costs a heart.' : `Flag ${MS_MINES} mines first (${n} so far)`;
+  }
+  const m = document.getElementById('msmsg'); if (m) m.textContent = g.msg || '';
+  msFx(g, board);
+}
+
+function renderMines() {
+  const g = ms, hard = g.mode === 'hard', over = g.stage !== 'play';
+  $app.innerHTML = `<div class="max-w-xl mx-auto">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <button data-msback class="${btnGhost} !py-2">${icon.left} Games</button>
+      <span class="text-sm font-medium opacity-70">${hard ? 'Hardcore' : 'Normal'}</span>
+    </div>
+    <div class="flex items-center justify-between gap-3 mb-3 px-1">
+      <span id="msleft" class="font-bold tabular-nums" title="${hard ? 'Flags used' : 'Mines left to find'}"></span>
+      <span id="mstime" class="text-2xl font-bold tabular-nums" aria-label="Time used">${fmtMS(msElapsed(g))}</span>
+      ${hard ? `<span id="mshearts" class="text-lg" aria-label="Hearts left"></span>` : '<span class="w-10"></span>'}
+    </div>
+    ${over ? `<div id="msresult" class="text-center rounded-2xl bg-white dark:bg-[#161d2b] border border-black/10 dark:border-white/10 p-5 mb-4">
+        <p class="text-2xl font-bold ${g.stage === 'won' ? 'text-brand dark:text-brand-light' : 'text-red-600 dark:text-red-400'}">${g.stage === 'won' ? '🎉 You cleared the board!' : '💥 Game over'}</p>
+        ${g.flawless ? '<p class="font-bold text-amber-500 mt-1">⭐ Flawless! No mines flipped, under 3 minutes.</p>' : ''}
+        <p class="opacity-70 mt-1">Time ${fmtMS(msElapsed(g))}${hard ? ` · ${g.hearts} heart${g.hearts === 1 ? '' : 's'} left` : ''}</p>
+        <div class="flex flex-wrap justify-center gap-3 mt-4">
+          <button id="msagain" class="${btnPrimary}">Play again</button>
+          <button id="msdecks" class="${btnGhost}">Change game or decks</button>
+        </div></div>` : ''}
+    <div id="msboard" role="grid" aria-label="Minesweeper board" class="grid gap-[2px] sm:gap-1 p-1 sm:p-1.5 rounded-xl bg-black/10 dark:bg-white/10 text-[13px] sm:text-lg" style="grid-template-columns:repeat(${MS_N},minmax(0,1fr));touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none">
+      ${g.cells.map((c, i) => `<button type="button" data-ms="${i}"></button>`).join('')}
+    </div>
+    ${hard && !over ? `<div class="flex items-center gap-3 mt-4"><button id="mscheck" class="${btnPrimary} disabled:opacity-40 disabled:pointer-events-none">Check flags</button><p id="msmsg" class="text-sm font-medium text-red-600 dark:text-red-400" role="status"></p></div>` : ''}
+    <p class="text-sm opacity-60 mt-4">${over ? '' : 'Click to flip · Right-click to flag · On a touchscreen, press and hold to flag. '}${hard ? `Every flip asks a question. ${MS_FLAGS} flags. Flag all ${MS_MINES} mines, then press Check flags.` : `Flag every mine and flip every safe tile to win.`}</p>
+  </div>`;
+  msPaint();
+  const board = document.getElementById('msboard');
+  /* Input. Mouse: click flips, right-click (contextmenu) flags.
+     Touch/pen: a press held for MS_HOLD ms flags and swallows the click that
+     follows, so it never also flips; moving the finger cancels the hold. */
+  let hold = null, swallow = false, lastTouch = 0;
+  const cellOf = e => { const b = e.target.closest('[data-ms]'); return b ? +b.dataset.ms : -1; };
+  board.addEventListener('pointerdown', e => {
+    swallow = false;
+    if (e.pointerType === 'mouse') return;
+    lastTouch = Date.now();
+    const i = cellOf(e); if (i < 0) return;
+    clearTimeout(hold && hold.t);
+    hold = { i, x: e.clientX, y: e.clientY, t: setTimeout(() => { hold = null; swallow = true; msFlag(i); }, MS_HOLD) };
+  });
+  const cancel = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+  board.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => board.addEventListener(t, cancel));
+  board.addEventListener('click', e => {
+    const i = cellOf(e);
+    if (swallow) { swallow = false; e.preventDefault(); return; }   // the click after a long press
+    if (i >= 0) msFlip(i);
+  });
+  board.addEventListener('contextmenu', e => {
+    e.preventDefault();                                // no browser/phone menu on the board
+    if (Date.now() - lastTouch < 1500) return;         // touch long-press is handled above
+    const i = cellOf(e); if (i >= 0) msFlag(i);
+  });
+  board.addEventListener('keydown', e => {             // keyboard: F flags the focused tile, arrows move
+    const i = cellOf(e); if (i < 0) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') { e.preventDefault(); msFlag(i); return; }
+    const d = { arrowleft: -1, arrowright: 1, arrowup: -MS_N, arrowdown: MS_N }[k];
+    if (d) { e.preventDefault(); const j = i + d; if (j >= 0 && j < MS_N * MS_N && !(Math.abs(d) === 1 && Math.floor(j / MS_N) !== Math.floor(i / MS_N))) board.children[j].focus(); }
+  });
+  const ck = document.getElementById('mscheck'); if (ck) ck.onclick = msCheck;
+  const again = document.getElementById('msagain'); if (again) again.onclick = () => playMines(freshDeck(g.deck), g.mode, g.bankIds);
+  const dk = document.getElementById('msdecks'); if (dk) dk.onclick = () => { msLeave(); renderGames(); };
+  $app.querySelectorAll('[data-msback]').forEach(b => b.onclick = async () => {
+    if (g.stage === 'play' && !(await dialog({ title: 'Leave this game?', message: 'Your board will be lost.', ok: 'Leave', danger: true }))) return;
+    msLeave(); renderGames();
+  });
+}
+/* --- Minesweeper animations ---
+   msPaint() calls msFx() after every update. msFx compares the board with the
+   previous snapshot (g.fx) and animates only what changed:
+     start: the tiles deal in, in a diagonal wave
+     opened tiles: flip open in a ripple spreading from the tile you clicked
+     flag planted: drops in with a bounce · flag removed: flies off the tile
+     mine hit: board shake, red flash, sparks · mine defused: green sparkle burst
+     "?" tile: wobbles · heart lost: hearts shake and a broken heart floats up
+     game lost: the remaining mines go off one after another
+     game won: a bounce wave rolls across the board, then fireworks
+   Turned off for people whose device asks for reduced motion. */
+const msMotion = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const msCenter = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function msBurst(x, y, { n = 14, colors = ['#f97316', '#ef4444', '#facc15'], emoji = null, spread = 70, size = [4, 9], dur = 700, up = 0 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('span'), s = size[0] + Math.random() * (size[1] - size[0]);
+    const e = emoji ? (Array.isArray(emoji) ? emoji[k % emoji.length] : emoji) : '';
+    p.textContent = e;
+    p.style.cssText = `position:fixed;left:${x}px;top:${y}px;pointer-events:none;z-index:75;` +
+      (e ? `font-size:${s * 2}px;line-height:1` : `width:${s}px;height:${s}px;border-radius:9999px;background:${colors[k % colors.length]}`);
+    document.body.appendChild(p);
+    const a = Math.random() * Math.PI * 2, d = spread * (.4 + Math.random() * .8);
+    p.animate([
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - up}px)) scale(.2) rotate(${(Math.random() - .5) * 360}deg)`, opacity: 0 }
+    ], { duration: dur * (.7 + Math.random() * .6), easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => p.remove();
+  }
+}
+function msFlash(color) {
+  const f = document.createElement('div');
+  f.style.cssText = `position:fixed;inset:0;background:${color};pointer-events:none;z-index:74`;
+  document.body.appendChild(f);
+  f.animate([{ opacity: .35 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' }).onfinish = () => f.remove();
+}
+const msShake = (el, power = 6) => el && el.animate([
+  { transform: 'none' }, { transform: `translate(${-power}px, ${power / 3}px)` }, { transform: `translate(${power * .8}px, ${-power / 2}px)` },
+  { transform: `translate(${-power * .6}px, ${power / 4}px)` }, { transform: `translate(${power * .4}px, 0)` }, { transform: 'none' }
+], { duration: 420, easing: 'ease-out' });
+function msFloat(el, text, { dy = -60, rot = 0, size = 22 } = {}) {   // an emoji that drifts up off an element and fades
+  const [x, y] = msCenter(el), p = document.createElement('span');
+  p.textContent = text;
+  p.style.cssText = `position:fixed;left:${x}px;top:${y}px;font-size:${size}px;line-height:1;pointer-events:none;z-index:75`;
+  document.body.appendChild(p);
+  p.animate([
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+    { transform: `translate(-50%, calc(-50% + ${dy}px)) scale(1.3) rotate(${rot}deg)`, opacity: 0 }
+  ], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
+}
+
+/* Easter egg: a flawless win (no mine flipped, under 3 minutes). Every square,
+   one by one in quick succession in reading order, pops and bursts into gold stars. */
+function msStarCascade(board) {
+  const STEP = 22;                                  // ms between squares (144 squares ≈ 3 seconds)
+  [...board.children].forEach((b, i) => setTimeout(() => {
+    if (!b.isConnected) return;                     // the player left or started a new game
+    b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(8deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    const [x, y] = msCenter(b);
+    for (let k = 0; k < 6; k++) {
+      const st = document.createElement('span'), size = 7 + Math.random() * 8;
+      st.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${size}px;height:${size}px;color:${Math.random() < .7 ? '#fbbf24' : '#fde68a'};pointer-events:none;z-index:76`;
+      st.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="${STAR_PATH}"/></svg>`;
+      document.body.appendChild(st);
+      const a = (k / 6) * Math.PI * 2 + Math.random() * .8, d = 18 + Math.random() * 26;
+      st.animate([
+        { transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(1) rotate(90deg)`, opacity: 1, offset: .5 },
+        { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.3}px), calc(-50% + ${Math.sin(a) * d + 30}px)) scale(.5) rotate(180deg)`, opacity: 0 }
+      ], { duration: 750 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => st.remove();
+    }
+  }, 350 + i * STEP));
+}
+
+function msFx(g, board) {
+  const snap = {
+    open: g.cells.map(c => c.open), flag: g.cells.map(c => c.flag), boom: g.cells.map(c => c.boom),
+    show: g.cells.map(c => !!c.show), unknown: g.cells.map(c => c.unknown), stage: g.stage, hearts: g.hearts,
+    left: (document.getElementById('msleft') || {}).textContent
+  };
+  const prev = g.fx || { open: [], flag: [], boom: [], show: [], unknown: [], stage: 'play', hearts: g.hearts, left: snap.left };
+  g.fx = snap;
+  if (!msMotion()) return;
+  const el = i => board.children[i], row = i => Math.floor(i / MS_N), col = i => i % MS_N;
+  const dist = (a, b) => Math.max(Math.abs(row(a) - row(b)), Math.abs(col(a) - col(b)));
+  const changed = key => g.cells.map((c, i) => i).filter(i => snap[key][i] && !prev[key][i]);
+  let base = 0;
+
+  // Deal the board in (once per game)
+  if (!g.dealt) {
+    g.dealt = true;
+    [...board.children].forEach((b, i) => b.animate([
+      { transform: 'translateY(-16px) scale(.3) rotate(-10deg)', opacity: 0 },
+      { transform: 'none', opacity: 1 }
+    ], { duration: 320, delay: (row(i) + col(i)) * 14, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }));
+    base = (MS_N * 2 - 2) * 14 + 260;
+  }
+
+  // Tiles flipping open: a ripple from the tile that was clicked
+  const opened = changed('open');
+  if (opened.length) {
+    const o = g.origin != null && opened.includes(g.origin) ? g.origin : opened[0];
+    opened.forEach(i => {
+      const c = g.cells[i], b = el(i), delay = base + Math.min(dist(i, o) * 45, 800);
+      b.animate([
+        { transform: 'perspective(300px) rotateX(90deg) scale(.5)', opacity: 0 },
+        { transform: 'perspective(300px) rotateX(-12deg) scale(1.12)', opacity: 1, offset: .6 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 420, delay, easing: 'cubic-bezier(.3,1.2,.5,1)', fill: 'backwards' });
+      if (c.mine && c.defused) setTimeout(() => {                       // mine defused: green sparkle burst
+        if (!b.isConnected) return;
+        const [x, y] = msCenter(b);
+        msBurst(x, y, { n: 18, colors: ['#10b981', '#34d399', '#a7f3d0', '#fde68a'], spread: 80 });
+        msBurst(x, y, { n: 5, emoji: '✨', size: [6, 9], spread: 50, up: 20 });
+      }, delay + 150);
+      else if (c.mine) setTimeout(() => { if (b.isConnected) { const [x, y] = msCenter(b); msBurst(x, y, { n: 12, spread: 55 }); } }, delay);   // Hardcore: flipped mine
+    });
+    if (opened.length >= 12 && g.stage === 'play' && !base) msShake(board, 2);   // a big area opening gives the board a little jolt
+  }
+
+  // Flags: planted ones drop in, removed ones fly off
+  changed('flag').forEach((i, k) => {
+    if (snap.stage === 'won' && prev.stage === 'play') return;           // the win wave handles auto-placed flags
+    el(i).animate([
+      { transform: 'translateY(-70%) scale(1.8) rotate(-25deg)', opacity: 0 },
+      { transform: 'translateY(8%) scale(.9) rotate(8deg)', opacity: 1, offset: .6 },
+      { transform: 'none', opacity: 1 }
+    ], { duration: 450, delay: k * 30, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+    const [x, y] = msCenter(el(i));
+    setTimeout(() => msBurst(x, y + 8, { n: 6, colors: ['#94a3b8', '#cbd5e1'], spread: 22, size: [3, 5], dur: 450 }), 260);
+  });
+  g.cells.forEach((c, i) => { if (prev.flag[i] && !snap.flag[i] && !snap.open[i]) msFloat(el(i), '🚩', { dy: -50, rot: 40, size: 18 }); });
+
+  // A "?" tile wobbles
+  changed('unknown').forEach(i => el(i).animate([
+    { transform: 'rotate(0)' }, { transform: 'rotate(-14deg) scale(1.1)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'none' }
+  ], { duration: 550, easing: 'ease-out' }));
+
+  // Mine hit: shake, flash, sparks
+  changed('boom').forEach(i => {
+    const [x, y] = msCenter(el(i));
+    msShake(board, 8); msFlash('#ef4444');
+    msBurst(x, y, { n: 22, spread: 90 });
+    msBurst(x, y, { n: 3, emoji: '💥', size: [8, 12], spread: 40 });
+    el(i).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
+  });
+
+  // Hearts lost
+  if (snap.hearts < prev.hearts) {
+    const h = document.getElementById('mshearts');
+    if (h) { msShake(h, 5); msFloat(h, '💔', { dy: -70, size: 26 }); }
+  }
+  // Mines / flags counter bumps when it changes
+  if (snap.left !== prev.left) {
+    const l = document.getElementById('msleft');
+    if (l) l.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+  }
+
+  // Game over: the hidden mines go off one after another, nearest first
+  if (snap.stage === 'lost' && prev.stage === 'play') {
+    const from = g.lastBoom != null ? g.lastBoom : 0;
+    msShake(board, 10); msFlash('#ef4444');
+    changed('show').sort((a, b) => dist(a, from) - dist(b, from)).forEach((i, k) => {
+      const delay = 200 + k * 90;
+      el(i).animate([
+        { transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: .5 }, { transform: 'none', opacity: 1 }
+      ], { duration: 360, delay, easing: 'ease-out', fill: 'backwards' });
+      setTimeout(() => { if (el(i) && el(i).isConnected) { const [x, y] = msCenter(el(i)); msBurst(x, y, { n: 9, spread: 45, dur: 550 }); } }, delay + 120);
+    });
+    g.cells.forEach((c, i) => { if (c.flag && !c.mine) el(i).animate([{ transform: 'none' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, { transform: 'none' }], { duration: 500, delay: 600, iterations: 2 }); });
+  }
+
+  // Win: a bounce wave across the board, then fireworks
+  if (snap.stage === 'won' && prev.stage === 'play') {
+    [...board.children].forEach((b, i) => b.animate([
+      { transform: 'none' }, { transform: 'translateY(-10px) scale(1.15)', offset: .4 }, { transform: 'none' }
+    ], { duration: 520, delay: (row(i) + col(i)) * 35, easing: 'ease-in-out' }));
+    if (g.flawless) { msStarCascade(board); return; }
+    const r = board.getBoundingClientRect(), fireworks = ['#1d4ed8', '#60a5fa', '#fbbf24', '#10b981', '#f472b6', '#a78bfa'];
+    for (let k = 0; k < 7; k++) setTimeout(() => {
+      const x = r.left + r.width * (.15 + Math.random() * .7), y = r.top + r.height * (.1 + Math.random() * .6);
+      msBurst(x, y, { n: 26, colors: fireworks.slice(k % 3).concat(fireworks.slice(0, k % 3)), spread: 110, size: [4, 8], dur: 1000 });
+      if (k % 2 === 0) msBurst(x, y, { n: 3, emoji: ['🎉', '✨', '⭐'], size: [9, 13], spread: 60, up: 30 });
+    }, 500 + k * 260);
+  }
+
+  // The result card drops in when the game ends
+  if (snap.stage !== 'play' && prev.stage === 'play') {
+    const card = document.getElementById('msresult');
+    if (card) card.animate([
+      { transform: 'translateY(-24px) scale(.9)', opacity: 0 }, { transform: 'translateY(4px) scale(1.02)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }
+    ], { duration: 550, delay: snap.stage === 'won' ? 300 : 500, easing: 'ease-out', fill: 'backwards' });
+  }
+}
+
+
 /* ---------- Easter eggs ----------
    1. Star the same card 10 times in a row (study or quiz): the star bursts
       into a shower of mini stars.
-   2. Konami code (↑ ↑ ↓ ↓ ← → ← → B A) on the deck list: every deck and folder
-      card does a 3D flip, in a wave across the grid, on the study card's curve.
-   3. Perfect Match game (no wrong pairs, under 10 seconds): confetti made of
+   2. Typing the letters "zhrdsb" on the deck list: every deck and folder card
+      does a 3D flip, one after another.
+   3. Perfect Match game (no wrong pairs, under 20 seconds): confetti made of
       tiny flashcards falls from the top of the screen.
+   4. Flawless Minesweeper win (no mine flipped, under 3 minutes): every square
+      bursts into gold stars, one after another (msStarCascade, with the game).
    All effects are temporary elements on top of the page, removed when done. */
 const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z';
 
@@ -2126,13 +3002,14 @@ function starBurst(r) {
   }
 }
 
-const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-let konamiAt = 0;
+// Secret word: the last letters typed (outside text boxes) are kept; when they
+// end in SECRET_WORD on the deck list, the cards flip. Any other key resets it.
+const SECRET_WORD = 'zhrdsb';
+let typed = '';
 document.addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  konamiAt = k === KONAMI[konamiAt] ? konamiAt + 1 : k === 'ArrowUp' ? (konamiAt === 2 ? 2 : 1) : 0;
-  if (konamiAt === KONAMI.length) { konamiAt = 0; if (view === 'dashboard') flipWave(); }
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  typed = /^[a-z]$/i.test(e.key) ? (typed + e.key.toLowerCase()).slice(-SECRET_WORD.length) : '';
+  if (typed === SECRET_WORD) { typed = ''; if (view === 'dashboard') flipWave(); }
 });
 function flipWave() {
   const els = [...$app.querySelectorAll('article, [data-open]')];
@@ -2140,7 +3017,7 @@ function flipWave() {
   // One card at a time, in reading order (left to right, row by row). Each card
   // starts when the one before it is half turned (180°). With this curve the
   // half-turn is reached at 42.38% of the spin's time, so that's the stagger.
-  const FLIP_MS = 1400, HALF = 0.4238, EASE = 'cubic-bezier(.45,0,.4,1.12)';
+  const FLIP_MS = 700, HALF = 0.4238, EASE = 'cubic-bezier(.45,0,.4,1.12)';
   els.forEach((el, i) => {
     el.animate([
       { transform: 'perspective(1200px) rotateY(0deg) translateY(0) scale(1)' },
